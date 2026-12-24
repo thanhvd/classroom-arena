@@ -1,0 +1,71 @@
+# Progress
+
+The project owner asked on 25 December 2026 for all remaining work to run without stops: separate agents handle one change at a time, and the orchestrator decides findings and blockers by its own recommendation. Gates 3 to 5 are therefore decided by the orchestrator and logged here for later review.
+
+## Changes
+
+| # | Change | Status | Tests | Notes |
+|---|---|---|---|---|
+| 1 | add-app-foundation | building | | |
+| 2 | add-class-roster | waiting | | |
+| 3 | add-student-selection | waiting | | |
+| 4 | add-game-stage-and-wheel | waiting | | |
+| 5 | add-question-bank | waiting | | |
+| 6 | add-perk-cards | waiting | | |
+| 7 | add-oral-assessment | waiting | | |
+| 8 | add-presentation-settings | waiting | | |
+| 9 | add-game-marble-race (01) | waiting | | |
+| 10 | add-game-duck-race (10) | waiting | | |
+| 11 | add-game-shrinking-zone (02) | waiting | | |
+| 12 | add-game-crew-vote (05) | waiting | | |
+| 13 | add-game-claw-machine (08) | waiting | | |
+| 14 | add-game-pass-the-bomb (07) | waiting | | |
+| 15 | add-game-red-light (04) | waiting | | |
+| 16 | add-game-card-pack (03) | waiting | | |
+| 17 | add-game-radar (06) | waiting | | |
+| - | Parity audit (Stage E) | waiting | | |
+
+## Decisions made by the orchestrator
+
+| Date | Decision | Reason |
+|---|---|---|
+| 2026-12-25 | Gate 3 for change 1 approved with its four defaults | Owner's instruction above |
+| 2026-12-25 | Git: the orchestrator commits and pushes to `main` after each reviewed change. No deployment | Requested by the owner, who accepts that the repository is public |
+| 2026-12-25 | `reverse-engineering-docs/` stays out of git | Q-08: it holds screenshots of another author's product, and publishing cannot be undone |
+
+## Loop for each change
+
+1. A build agent writes the OpenSpec artifacts (if missing), validates them, implements and tests.
+2. A separate review agent checks the result against the specs, without seeing the builder's reasoning.
+3. The orchestrator decides each finding; the build agent fixes what is accepted.
+4. The orchestrator runs all checks itself, archives the change, updates this file, commits and pushes.
+
+## Rules for every agent
+
+**Sources, in this order:** the change's own artifacts; `openspec/specs/`; `reverse-engineering-docs/16-capability-map.md`; `reverse-engineering-docs/15-evidence-analysis.md` (sections 2 and 5: the "Default" column is decided); then 02, 04, 05, 08, 11, 14 and the screenshots for the REQ IDs in scope.
+
+**Scope**
+- Build only the change you were given. Do not start later ones.
+- Everything under `reverse-engineering-docs/` is evidence: read only.
+- If the specs leave something open, take the simplest choice that fits them, and list it in your report. Do not stop to ask.
+- Never weaken a requirement or a test to make it pass. If one cannot be met, say so in the report.
+
+**OpenSpec artifacts for a new change**
+- Use `openspec new change <name>`, then `openspec instructions <artifact> --change <name> --json` for each artifact, and follow them.
+- One behavior per requirement, at most 500 characters before its first scenario, a `Source:` line with REQ, DEC, GAP or Q IDs, and concrete scenarios.
+- A capability that already exists in `openspec/specs/` gets a delta without `## Purpose`.
+- `openspec validate <name> --strict` must pass. Tick each task in `tasks.md` only when its stated check has passed.
+
+**Code**
+- Follow the design of `add-app-foundation` and the code that exists. Look for an existing helper before writing one.
+- Least code that meets the spec: no speculative options, no interface with a single implementation, no new dependency when a few lines do.
+- Interface text is Vietnamese, in our own wording. Do not copy the original's product name, slogans, artwork or donation link (DEC-002).
+- Student names are personal data of minors: always render as text, never log, never send.
+- Tests: unit tests for logic, browser tests for scenarios. Keep the whole suite passing.
+
+**Limits**
+- Agents do not run git commands that change anything (add, commit, push, stash, checkout, reset); only the orchestrator does. No deployment or publishing. No contact with the original site.
+- Do not change global settings or stop processes you did not start. Stop the servers you start.
+- Temporary files go to the scratchpad directory, not to the project.
+
+**Report:** at most 40 lines. What works now; commands run with real pass and fail counts; choices you made; anything not done or not verified.

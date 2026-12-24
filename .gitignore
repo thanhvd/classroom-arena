@@ -1,0 +1,9 @@
+# Evidence about a third-party product, kept out of the public repository (Q-08)
+reverse-engineering-docs/
+
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.tsbuildinfo
+.DS_Store
