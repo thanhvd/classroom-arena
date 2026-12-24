@@ -1,0 +1,358 @@
+/* Colors: the only place with color values. src/theme.test.ts checks the contrast of each pair. */
+:root {
+  color-scheme: light;
+  --page: #f4f1e8;
+  --surface: #ffffff;
+  --text: #1d2b25;
+  --text-soft: #4a5a52;
+  --line: #d8d2c0;
+  --line-strong: #78816f;
+  --accent: #14684c;
+  --on-accent: #ffffff;
+  --selected: #dcebe0;
+  --on-selected: #0f5a40;
+  --note: #e4eedf;
+  --on-note: #234a38;
+  --board: #1d4a39;
+  --on-board: #f3f5ea;
+  --board-frame: #b98a4a;
+  --message: #1d2b25;
+  --on-message: #ffffff;
+  --focus: #b3470b;
+  --backdrop: #1d2b2599;
+  --shadow: #1d2b2540;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #0f1a16;
+  --surface: #182620;
+  --text: #f3f5ea;
+  --text-soft: #b7c6bc;
+  --line: #2f4439;
+  --line-strong: #74897d;
+  --accent: #f0c75e;
+  --on-accent: #231a02;
+  --selected: #3a3a22;
+  --on-selected: #f7d98a;
+  --note: #16332a;
+  --on-note: #bfe3d0;
+  --board: #14362a;
+  --on-board: #f3f5ea;
+  --board-frame: #7d5f35;
+  --message: #f3f5ea;
+  --on-message: #1d2b25;
+  --focus: #ffb86b;
+  --backdrop: #000000a6;
+  --shadow: #00000080;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+/* The page behind the open drawer does not scroll. */
+:root:has(main[inert]) {
+  overflow: hidden;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 2.25rem;
+  line-height: 1.2;
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+.soft {
+  color: var(--text-soft);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Controls */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--text);
+}
+
+.icon-button {
+  width: 2.75rem;
+  padding: 0;
+}
+
+.button[aria-pressed='true'] {
+  border-color: var(--on-selected);
+  background: var(--selected);
+  color: var(--on-selected);
+}
+
+/* Forced colors replace the fill, so an active button needs a different shape. */
+@media (forced-colors: active) {
+  .button[aria-pressed='true'] {
+    border-width: 4px;
+  }
+}
+
+.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Lobby */
+
+.lobby {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 75rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.lobby-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.privacy {
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--on-note);
+  background: var(--note);
+  color: var(--on-note);
+}
+
+.board {
+  display: grid;
+  gap: 0.5rem;
+  align-content: center;
+  justify-items: center;
+  min-height: 18rem;
+  padding: 1.5rem;
+  border: 10px solid var(--board-frame);
+  border-radius: 0.5rem;
+  background: var(--board);
+  color: var(--on-board);
+  text-align: center;
+}
+
+/* Settings drawer */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: var(--backdrop);
+}
+
+.drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: min(28rem, 100%);
+  background: var(--page);
+  box-shadow: 0 0 2rem var(--shadow);
+  animation: drawer-in 0.2s ease-out;
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.drawer-body {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  flex: 1;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.group {
+  min-width: 0;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.group legend {
+  float: left; /* puts the legend inside the frame */
+  width: 100%;
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap; /* for enlarged text on narrow screens */
+  gap: 0.5rem;
+  clear: both;
+}
+
+.option {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.option:has(:checked) {
+  border-color: var(--on-selected);
+  background: var(--selected);
+  color: var(--on-selected);
+  font-weight: 600;
+}
+
+.option input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--on-selected);
+}
+
+.switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.switch-label {
+  flex: 1;
+}
+
+.switch-track {
+  flex: none;
+  width: 3rem;
+  height: 1.75rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 1rem;
+}
+
+.switch-track::before {
+  content: '';
+  display: block;
+  width: 1.125rem;
+  height: 100%;
+  border: 0.5625rem solid transparent; /* forced colors drop the background but show this */
+  border-radius: 1rem;
+  background: var(--line-strong);
+}
+
+[aria-checked='true'] .switch-track {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+[aria-checked='true'] .switch-track::before {
+  margin-left: auto;
+  background: var(--on-accent);
+}
+
+/* Messages */
+
+.messages {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 3;
+  max-width: min(26rem, 100% - 2rem);
+  pointer-events: none; /* never covers a control */
+}
+
+.messages p {
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--message);
+  box-shadow: 0 0.25rem 1rem var(--shadow);
+  color: var(--on-message);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer {
+    animation: none;
+  }
+}

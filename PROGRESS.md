@@ -6,8 +6,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 
 | # | Change | Status | Tests | Notes |
 |---|---|---|---|---|
-| 1 | add-app-foundation | building | | |
-| 2 | add-class-roster | waiting | | |
+| 1 | add-app-foundation | **done** | 48 unit, 51 browser | Not checked: real screen reader, Firefox, Safari |
+| 2 | add-class-roster | building | | |
 | 3 | add-student-selection | waiting | | |
 | 4 | add-game-stage-and-wheel | waiting | | |
 | 5 | add-question-bank | waiting | | |
@@ -32,6 +32,17 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 2026-12-25 | Gate 3 for change 1 approved with its four defaults | Owner's instruction above |
 | 2026-12-25 | Git: the orchestrator commits and pushes to `main` after each reviewed change. No deployment | Requested by the owner, who accepts that the repository is public |
 | 2026-12-25 | `reverse-engineering-docs/` stays out of git | Q-08: it holds screenshots of another author's product, and publishing cannot be undone |
+| 2026-12-25 | Review 1: items 1, 2, 3, 7, 8, 11 and three tests of item 10 are fixed. Item 9 (message covers the toolbar for 8 s at 400% zoom on a very low viewport) and item 12 (original's name in a planning document) are left | Small effect; the repository itself carries that name |
+
+## Carried over to later changes
+
+| To | Requirement | From |
+|---|---|---|
+| add-class-roster | Two open tabs must not silently overwrite each other's data, including data in a newer format | Review 1, item 4 |
+| add-class-roster | A `classes` value of the wrong type counts as unreadable data, not as a missing value | Review 1, item 5 |
+| add-class-roster | The settings drawer shows that a copy of unreadable data exists, because the message disappears | Review 1, item 6 |
+| add-class-roster | Sample class on first run; remembered drawer tab | Approved map, adjusted in change 1 |
+| add-question-bank | Five sample questions on first run | Approved map, adjusted in change 1 |
 
 ## Loop for each change
 
@@ -68,4 +79,4 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 - Do not change global settings or stop processes you did not start. Stop the servers you start.
 - Temporary files go to the scratchpad directory, not to the project.
 
-**Report:** at most 40 lines. What works now; commands run with real pass and fail counts; choices you made; anything not done or not verified.
+**Report:** write the full report to the scratchpad file named in your task, and send at most 25 lines as your answer, because longer answers are cut off. What works now; commands run with real pass and fail counts; choices you made; anything not done or not verified.

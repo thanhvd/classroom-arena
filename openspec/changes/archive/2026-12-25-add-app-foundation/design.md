@@ -80,6 +80,8 @@ System fonts cover Vietnamese on current systems, need no download and no third 
 
 The built page carries a content security policy that allows only its own address and blocks all data connections (`connect-src 'none'`). The promise "nothing leaves the device" then does not depend on every later change remembering it. It is added at build time only, because the development server needs a connection for live updates. Inline style attributes stay allowed, since formula rendering will need them later.
 
+Limit: the policy does not cover WebRTC. Browsers still allow `RTCPeerConnection` under it, and the `webrtc 'block'` directive had no effect in the Chromium tested. The app does not use WebRTC, and a later change must not add it without deciding this point again.
+
 ### D8. Tests
 
 - Vitest for reading and checking stored data.
