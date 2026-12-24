@@ -5,12 +5,14 @@ import { SAMPLE_NAMES } from './sample'
 const THEMES = ['light', 'dark'] as const
 export type Theme = (typeof THEMES)[number]
 export const TURN_SIZES = [1, 2, 3] as const
+export const TURN_SECONDS = [8, 15, 20] as const
 
 /** These apply to all classes. */
 export interface Settings {
   theme: Theme
   /** How many students a turn picks. */
   turnSize: (typeof TURN_SIZES)[number]
+  turnSeconds: (typeof TURN_SECONDS)[number]
   /** Whether called students wait until the called list is reset. */
   noRepeat: boolean
 }
@@ -49,7 +51,7 @@ export interface AppState {
 
 export const defaultState: AppState = {
   version: 1,
-  settings: { theme: 'light', turnSize: 1, noRepeat: true },
+  settings: { theme: 'light', turnSize: 1, turnSeconds: 15, noRepeat: true },
   classes: [
     {
       id: 'sample',
@@ -181,6 +183,8 @@ export function parseState(text: string): AppState | null {
       ...settings,
       theme: THEMES.find((theme) => theme === settings.theme) ?? defaults.theme,
       turnSize: TURN_SIZES.find((size) => size === settings.turnSize) ?? defaults.turnSize,
+      turnSeconds:
+        TURN_SECONDS.find((seconds) => seconds === settings.turnSeconds) ?? defaults.turnSeconds,
       noRepeat: typeof settings.noRepeat === 'boolean' ? settings.noRepeat : defaults.noRepeat,
     },
     classes,

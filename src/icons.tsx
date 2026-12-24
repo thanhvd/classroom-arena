@@ -39,3 +39,23 @@ export const CloseIcon = () => (
     <path d="M6 6l12 12M18 6L6 18" />
   </Icon>
 )
+
+export const BackIcon = () => (
+  <Icon>
+    <path d="M15 5l-7 7 7 7" />
+  </Icon>
+)
+
+export const PlayIcon = () => (
+  <Icon>
+    <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
+  </Icon>
+)
+
+export const WheelIcon = () => (
+  <Icon>
+    <circle cx="11" cy="12" r="8" />
+    <path d="M11 4v16M4.1 8l13.8 8M4.1 16l13.8-8" />
+    <path d="M23 9.5v5L19.5 12z" fill="currentColor" />
+  </Icon>
+)

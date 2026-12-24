@@ -5,14 +5,23 @@ import { dialogOpen } from './Dialog'
 import { useDropRestOfDoubleClick } from './doubleClick'
 import { fullscreenSupported, isFullscreen, toggleFullscreen } from './fullscreen'
 import { CloseIcon } from './icons'
-import { appState, changeSettings, TURN_SIZES, type Theme } from './state'
+import { appState, changeSettings, TURN_SECONDS, TURN_SIZES, type Theme } from './state'
 import { latestCopy } from './storage'
+
+/** Index in TABS; remembered until the page is closed. */
+const openTab = signal(0)
 
 /** The control that opened the drawer and gets the focus back; null while the drawer is closed. */
 export const drawerOpener = signal<HTMLElement | null>(null)
 
+/** Opens on the last used tab. */
 export function openDrawer(opener: HTMLElement) {
   drawerOpener.value = opener
+}
+
+export function openClassSettings(opener: HTMLElement) {
+  openTab.value = 0
+  openDrawer(opener)
 }
 
 function closeDrawer() {
@@ -28,9 +37,6 @@ const TABS = [
   ['Lớp học', ClassTab],
   ['Hiển thị & luật', DisplayTab],
 ] as const
-
-/** Index in TABS; remembered until the page is closed. */
-const openTab = signal(0)
 
 const COPY_TIME = new Intl.DateTimeFormat('vi', { dateStyle: 'short', timeStyle: 'short' })
 
@@ -150,8 +156,10 @@ export function TurnSizeOptions() {
   )
 }
 
+const TURN_LENGTH_OPTIONS = TURN_SECONDS.map((seconds) => [seconds, `${seconds} giây`] as const)
+
 function DisplayTab() {
-  const { theme, noRepeat } = appState.value.settings
+  const { theme, turnSeconds, noRepeat } = appState.value.settings
   return (
     <>
       <fieldset class="group">
@@ -178,6 +186,14 @@ function DisplayTab() {
         <legend>Số học sinh mỗi lượt</legend>
         <TurnSizeOptions />
       </fieldset>
+      <fieldset class="group">
+        <legend>Độ dài một lượt</legend>
+        <Options
+          options={TURN_LENGTH_OPTIONS}
+          value={turnSeconds}
+          onSelect={(chosen) => changeSettings({ turnSeconds: chosen })}
+        />
+      </fieldset>
       <button
         type="button"
         class="group switch"
@@ -188,7 +204,7 @@ function DisplayTab() {
         <span class="switch-label">Không gọi lại em đã lên bảng</span>
         <span class="switch-track" />
       </button>
-      <p class="soft">Số học sinh mỗi lượt và cách gọi áp dụng cho mọi lớp.</p>
+      <p class="soft">Số học sinh, độ dài lượt và cách gọi áp dụng cho mọi lớp.</p>
     </>
   )
 }

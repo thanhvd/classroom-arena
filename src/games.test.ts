@@ -1,0 +1,84 @@
+import { describe, expect, test, vi } from 'vitest'
+import css from './styles.css?raw'
+import { GAMES, type Scene } from './games'
+import { recorder, somePlayers } from './games/recorder'
+import { scenePainter } from './paint'
+import { TURN_SECONDS } from './state'
+
+// The contract every game has to keep. A new game in the list is checked without further work.
+
+test('the stage protects each picture from what the one before has left behind', () => {
+  vi.stubGlobal('devicePixelRatio', 2)
+  vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '' }))
+  const { view, open } = recorder(300, 200)
+  const canvas = { clientWidth: 300, clientHeight: 200, getContext: () => view.ctx }
+  const found: unknown[] = []
+  const careless: Scene = {
+    seconds: 8,
+    beats: [],
+    draw: ({ ctx }) => {
+      const { globalAlpha, font, clipped } = ctx as typeof ctx & { clipped: boolean }
+      found.push({ globalAlpha, font, clipped })
+      Object.assign(ctx, { globalAlpha: 0.5, font: '99px x' })
+      ctx.clip()
+      ctx.translate(5, 5)
+    },
+  }
+  const paint = scenePainter(canvas as unknown as HTMLCanvasElement, careless)
+  for (let time = 0; time < 3; time++) paint(time)
+  vi.unstubAllGlobals()
+  expect(found).toEqual(Array(3).fill({ globalAlpha: 1, font: '10px x', clipped: false }))
+  expect(open()).toBe(0)
+})
+
+test('each game has its own id and complete texts', () => {
+  expect(new Set(GAMES.map(({ id }) => id)).size).toBe(GAMES.length)
+  for (const { title, tag, description } of GAMES) {
+    for (const text of [title, tag, description]) expect(text.trim()).not.toBe('')
+  }
+})
+
+describe.each(GAMES.map((game) => [game.id, game] as const))('%s', (_, game) => {
+  test.each([1, 2, 3, 4, 12, 35, 60])('keeps the contract with %i students', (count) => {
+    const players = somePlayers(count)
+    for (const size of [1, 2, 3].filter((one) => one <= count)) {
+      for (const seconds of TURN_SECONDS) {
+        const winners = players.slice(-size)
+        const scene = game.prepare(players, winners, seconds)
+        const times = scene.beats.map(({ at }) => at)
+        expect(times[0]).toBe(0)
+        expect(times).toEqual([...times].sort((a, b) => a - b))
+        // After the last story point the class has time to look at the winners.
+        expect(scene.seconds - times.at(-1)!).toBeGreaterThan(0.99)
+        for (const { text } of scene.beats) expect(text.trim()).not.toBe('')
+        for (const [width, height] of [[304, 300], [1920, 860], [1, 1]] as const) {
+          for (const time of [...times, scene.seconds / 3, scene.seconds]) {
+            const { view, colors, log, open } = recorder(width, height)
+            scene.draw(view, time)
+            expect(log.length).toBeGreaterThan(0)
+            expect(open()).toBe(0) // every save has its restore
+            for (const color of new Set(colors)) expect(css).toContain(`--${color}:`)
+            scene.label?.(time)
+          }
+        }
+      }
+    }
+  })
+
+  test.each([1, 2, 12, 35, 60])('a turn starts with the picture before the start, with %i students', (count) => {
+    const players = somePlayers(count)
+    const picture = (winners: typeof players, seconds: number) => {
+      const { view, log } = recorder(800, 500)
+      game.prepare(players, winners, seconds).draw(view, 0)
+      return log
+    }
+    const before = picture([], 15)
+    expect(before.length).toBeGreaterThan(0)
+    for (const size of [1, 2, 3].filter((one) => one <= count)) {
+      for (const seconds of TURN_SECONDS) {
+        expect(picture(players.slice(-size), seconds)).toEqual(before)
+        expect(picture(players.slice(0, size), seconds)).toEqual(before)
+      }
+    }
+  })
+})

@@ -9,8 +9,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 1 | add-app-foundation | **done** | 48 unit, 51 browser | Not checked: real screen reader, Firefox, Safari |
 | 2 | add-class-roster | **done** | 147 unit, 119 browser | Not checked: files saved by real Excel or school systems, real screen reader, Firefox, Safari |
 | 3 | add-student-selection | **done** | 190 unit, 147 browser | Logic for the draw is ready, no screen uses it yet. Not checked: real screen reader, Firefox, Safari, touch screen |
-| 4 | add-game-stage-and-wheel | building | | |
-| 5 | add-question-bank | waiting | | |
+| 4 | add-game-stage-and-wheel | **done** | 241 unit, 220 browser | **First version usable in class.** Not checked: a real projector, a slow school computer, a certified flash test, real screen reader, Firefox, Safari |
+| 5 | add-question-bank | building | | |
 | 6 | add-perk-cards | waiting | | |
 | 7 | add-oral-assessment | waiting | | |
 | 8 | add-presentation-settings | waiting | | |
@@ -36,6 +36,7 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 2026-12-25 | Review 2: items 1 to 7, 9 and 11 and the wrong message in 10 are fixed. Left: item 8 (text typed while a file is being read) and small points of 10 | Item 8 was seen only with reading slowed down artificially |
 | 2026-12-25 | Each open window keeps its own active class (design D9 of add-class-roster) | A second window must not disturb a running turn (Q-06) |
 | 2026-12-25 | Review 3: S1, S2, M3, M4 and M5 are fixed; a choice made during a turn counts for the next turn. M1 is left | M1 needs a browser that never sends its storage event |
+| 2026-12-25 | Review 4: M1 to M3, S1 to S3 and the first two contract changes are fixed. M3: the wheel shows the earlier picks inside its own picture. Left: tiny long names at 320 px, much scrolling at 568 x 320 with 200% text | The result dialog shows every name in full |
 
 ## Carried over to later changes
 
@@ -52,6 +53,13 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | add-game-stage-and-wheel | Mark students as called on confirm and on "spin again". Keep the result open until the mark is stored, because newer data from another window can refuse it. `markCalled` does not report a refusal, so find a way to see it (review 3, M2) | Build report 3 |
 | add-game-stage-and-wheel | Fix the class, settings and winners at the start of a turn (Q-06). Never show a designation on the stage | Build report 3 |
 | add-game-stage-and-wheel | Space must not start a turn while a turn-size option has the focus (Q-05) | Build report 3 |
+| All game changes | Follow design D1 and D2 of add-game-stage-and-wheel: one file in `src/games/`, an icon, one line in `GAMES` in the order of the original, and a test that finds the winners in the final picture | Build report 4 |
+| All game changes | No more than three flashes a second over a large area, measured and tested; draw text with `view.fillText` | Review 4 |
+| add-game-marble-race | Simulate inside `prepare`, skip that when there are no winners, and measure how long it takes | Build report 4 |
+| add-perk-cards, add-oral-assessment | A message is hidden behind an open result, so show feedback inside the result dialog | Build report 4 |
+| add-presentation-settings | Sound and voice can follow the story texts (`beats`) | Build report 4 |
+| add-game-card-pack | The scene contract lacks the class size and the family name, which this game needs | Review 4 |
+| add-presentation-settings | Options for shake, flash and text size must reach the scenes | Review 4 |
 | add-oral-assessment | The teacher can download and delete the copies of unreadable data, because they can hold names of minors | Build report 2 |
 | add-game-marble-race | No game engine. Own small simulation (circles, walls, pegs, fixed time step) on Canvas 2D: run it to the end before the scene starts, then give the chosen students the marbles that finish first (MAP-01). Use a physics library only if marbles visibly get stuck or pass through walls | Orchestrator, 2026-12-25 |
 | add-question-bank | Five sample questions on first run | Approved map, adjusted in change 1 |

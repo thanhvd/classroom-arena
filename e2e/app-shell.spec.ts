@@ -13,7 +13,6 @@ test('opens on the lobby with name and controls', async ({ page }) => {
   await expect(theme).toBeVisible()
   await expect(fullscreen).toBeVisible()
   await expect(settings).toBeVisible()
-  await expect(page.getByText('Chưa có trò chơi nào')).toBeVisible()
 })
 
 test('a reload closes the drawer', async ({ page }) => {
@@ -179,14 +178,14 @@ test('at 320 px every control lies inside the viewport and has a name', async ({
     )
     expect(Math.max(...widths)).toBeLessThanOrEqual(320)
   }
-  await check('main', 7) // class selector, 3 turn sizes, theme, fullscreen, settings
+  await check('main', 8) // class selector, 3 turn sizes, theme, fullscreen, settings, wheel
   await lobby(page).settings.click()
   await classTab(page).designation.click()
   // Close, 2 tabs, class selector and 3 buttons, name list and 3 buttons, 35 students, everyone
   // present; designation: 35 students and cancel; called list: its title takes the focus, and reset.
   await check('[role=dialog]', 85)
   await drawer(page).displayTab.click()
-  await check('[role=dialog]', 10) // close, 2 tabs, 2 themes, fullscreen, 3 turn sizes, no-repeat
+  await check('[role=dialog]', 13) // close, 2 tabs, 2 themes, fullscreen, 3 turn sizes, 3 lengths, no-repeat
 })
 
 test('at 320 px with 200% text the drawer options and the switch stay visible', async ({ page }) => {

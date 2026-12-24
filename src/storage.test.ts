@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { addClass, appState, changeSettings, defaultState, parseState } from './state'
-import { COPY_PREFIX, latestCopy, loadState, startSaving, STORAGE_KEY, stored as savedState } from './storage'
+import { COPY_PREFIX, followOthers, latestCopy, loadState, startSaving, STORAGE_KEY, stored as savedState } from './storage'
 
 const NOW = 1_766_620_800_000
 const DAMAGED = '{"version":1,'
@@ -143,6 +143,14 @@ describe('another window', () => {
     addClass('Lớp 7B')
     expect(JSON.parse(stored.get(STORAGE_KEY)!).classes).toHaveLength(2)
     expect(report).toHaveBeenCalledOnce()
+  })
+
+  test('after taking over its changes on demand, a change here is not refused', () => {
+    stored.set(STORAGE_KEY, theirs)
+    followOthers()
+    addClass('Lớp 7B')
+    expect(JSON.parse(stored.get(STORAGE_KEY)!)).toMatchObject({ settings: { theme: 'dark' }, classes: [{}, { name: 'Lớp 7B' }] })
+    expect(report).not.toHaveBeenCalled()
   })
 
   test.each([

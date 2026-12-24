@@ -74,6 +74,12 @@ export function latestCopy(): Date | null {
 }
 
 /**
+ * Takes over what another window has saved but this one has not noticed yet. A change made right
+ * after it cannot be refused.
+ */
+export let followOthers = () => {}
+
+/**
  * Saves every later change of the state and follows what other windows save. The current state is
  * not written.
  */
@@ -99,10 +105,11 @@ export function startSaving(canSave: boolean, report: (problem: SaveProblem) => 
     return lost ? 'lost' : kept ? 'followed' : 'deleted'
   }
 
-  const onStorage = () => {
+  followOthers = () => {
     const result = stopped ? undefined : follow()
     if (result && result !== 'followed') report(result)
   }
+  const onStorage = followOthers
   addEventListener('storage', onStorage)
 
   const stopEffect = effect(() => {

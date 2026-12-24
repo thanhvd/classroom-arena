@@ -1,19 +1,27 @@
+import type { Ref } from 'preact'
+import { useLayoutEffect } from 'preact/hooks'
 import { ClassSelect } from './ClassTab'
+import { useDropRestOfDoubleClick } from './doubleClick'
 import { openDrawer, TurnSizeOptions } from './Drawer'
 import { fullscreenSupported, isFullscreen, toggleFullscreen } from './fullscreen'
+import { GAMES, type Game } from './games'
 import { FullscreenIcon, MoonIcon, SettingsIcon } from './icons'
 import { PRODUCT_NAME } from './product'
 import { eligibleStudents, nobodyLeftText } from './selection'
 import { activeClass, appState, changeSettings } from './state'
+import { openGame } from './turn'
 
 export function Lobby() {
-  const { settings } = appState.value
-  const dark = settings.theme === 'dark'
   const current = activeClass()
-  const eligible = eligibleStudents(current, settings).length
-  const absent = current.students.filter((student) => student.absent).length
+  const guard = useDropRestOfDoubleClick()
+
+  // Back from a stage: the focus was in it.
+  useLayoutEffect(() => {
+    if (lastGame) document.getElementById(`game-${lastGame.id}`)!.focus()
+  }, [])
+
   return (
-    <div class="lobby">
+    <div class="lobby" {...guard}>
       <header class="lobby-header">
         <div>
           <h1>{PRODUCT_NAME}</h1>
@@ -31,52 +39,101 @@ export function Lobby() {
             <TurnSizeOptions />
           </div>
           <p class="count">
-            Có thể gọi {eligible}/{current.students.length} em{absent > 0 && ` (vắng ${absent})`}
+            <CallableCount />
           </p>
-          <button
-            type="button"
-            class="button icon-button"
-            aria-label="Dùng giao diện tối"
-            title="Dùng giao diện tối"
-            aria-pressed={dark}
-            onClick={() => changeSettings({ theme: dark ? 'light' : 'dark' })}
-          >
-            <MoonIcon />
-          </button>
-          {fullscreenSupported && (
-            <button
-              type="button"
-              class="button icon-button"
-              aria-label="Mở toàn màn hình"
-              title="Mở toàn màn hình (phím F)"
-              aria-pressed={isFullscreen.value}
-              onClick={toggleFullscreen}
-            >
-              <FullscreenIcon />
-            </button>
-          )}
-          <button
-            type="button"
-            class="button primary"
-            aria-haspopup="dialog"
-            onClick={(event) => openDrawer(event.currentTarget)}
-          >
-            <SettingsIcon />
-            Cài đặt
-          </button>
+          <AppControls />
         </div>
       </header>
 
-      {eligible === 0 && <p class="error">{nobodyLeftText(current)}</p>}
+      {eligibleStudents(current, appState.value.settings).length === 0 && (
+        <p class="error">{nobodyLeftText(current)}</p>
+      )}
       <p class="privacy">
         <strong>Dữ liệu ở lại máy này.</strong> Mọi thứ chỉ được lưu trong trình duyệt này, trên
         thiết bị này, và không được gửi đi đâu.
       </p>
 
-      <section class="board" aria-labelledby="games-title">
+      <section class="games" aria-labelledby="games-title">
         <h2 id="games-title">Trò chơi</h2>
-        <p>Chưa có trò chơi nào. Khi có, mỗi trò chơi sẽ là một thẻ ở đây.</p>
+        <ul>
+          {GAMES.map((game, i) => (
+            <li key={game.id}>
+              <button
+                type="button"
+                class="card"
+                id={`game-${game.id}`}
+                onClick={() => {
+                  lastGame = game
+                  openGame.value = game
+                }}
+              >
+                <game.Icon />
+                <span class="card-tag">
+                  {String(i + 1).padStart(2, '0')} · {game.tag}
+                </span>
+                <strong>{game.title}</strong>
+                <span>{game.description}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
+  )
+}
+
+/** The game opened last; its card gets the focus back. */
+let lastGame: Game | null = null
+
+export function CallableCount() {
+  const current = activeClass()
+  const eligible = eligibleStudents(current, appState.value.settings).length
+  const absent = current.students.filter((student) => student.absent).length
+  return (
+    <>
+      Có thể gọi {eligible}/{current.students.length} em{absent > 0 && ` (vắng ${absent})`}
+    </>
+  )
+}
+
+/** Theme, fullscreen and settings, for lobby and stage. */
+export function AppControls({ settingsButton }: { settingsButton?: Ref<HTMLButtonElement> }) {
+  const dark = appState.value.settings.theme === 'dark'
+  return (
+    <>
+      <button
+        type="button"
+        class="button icon-button"
+        aria-label="Dùng giao diện tối"
+        title="Dùng giao diện tối"
+        aria-pressed={dark}
+        onClick={() => changeSettings({ theme: dark ? 'light' : 'dark' })}
+      >
+        <MoonIcon />
+      </button>
+      {fullscreenSupported && (
+        <button
+          type="button"
+          class="button icon-button"
+          aria-label="Mở toàn màn hình"
+          title="Mở toàn màn hình (phím F)"
+          aria-pressed={isFullscreen.value}
+          onClick={toggleFullscreen}
+        >
+          <FullscreenIcon />
+        </button>
+      )}
+      <button
+        type="button"
+        class="button primary"
+        aria-haspopup="dialog"
+        aria-label="Cài đặt"
+        ref={settingsButton}
+        onClick={(event) => openDrawer(event.currentTarget)}
+      >
+        <SettingsIcon />
+        <span class="wide">Cài đặt</span>
+      </button>
+    </>
   )
 }

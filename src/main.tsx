@@ -36,7 +36,7 @@ effect(() => {
   document.documentElement.dataset.theme = appState.value.settings.theme
 })
 document.title = PRODUCT_NAME
-addShortcut('f', toggleFullscreen)
+addShortcut('f', () => void toggleFullscreen())
 
 render(<App />, document.getElementById('app')!)
 

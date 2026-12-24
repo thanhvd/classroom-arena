@@ -17,7 +17,7 @@ import {
   setAbsent,
 } from './state'
 
-const SETTINGS = { theme: 'light', turnSize: 1, noRepeat: true }
+const SETTINGS = { theme: 'light', turnSize: 1, turnSeconds: 15, noRepeat: true }
 const HISTORY = { calledCount: 2, score: 18, lastPerk: 'Gợi ý' }
 const an = { id: 'a', name: 'Lê An', absent: false, ...HISTORY }
 const binh = { id: 'b', name: 'Trần Bình', absent: true, calledCount: 0 }
@@ -84,12 +84,13 @@ test.each([-1, 1.5, '2', null, {}])('a number of calls that is not allowed (%j) 
   expect(parseState(data({ classes }))?.classes[0]!.students).toEqual([{ ...an, calledCount: 0 }])
 })
 
-test('turn size and no-repeat are read, or get their defaults', () => {
+test('turn size, turn length and no-repeat are read, or get their defaults', () => {
   const read = (settings: object) => parseState(data({ settings }))?.settings
-  expect(read({ theme: 'dark', turnSize: 3, noRepeat: false })).toEqual({ theme: 'dark', turnSize: 3, noRepeat: false })
+  const valid = { theme: 'dark', turnSize: 3, turnSeconds: 20, noRepeat: false }
+  expect(read(valid)).toEqual(valid)
   expect(read({ theme: 'dark' })).toEqual({ ...SETTINGS, theme: 'dark' })
-  for (const [turnSize, noRepeat] of [[0, 0], [4, 1], ['2', 'false'], [null, null]]) {
-    expect(read({ turnSize, noRepeat })).toEqual(SETTINGS)
+  for (const [turnSize, turnSeconds, noRepeat] of [[0, 0, 0], [4, 10, 1], ['2', '8', 'false'], [null, null, null]]) {
+    expect(read({ turnSize, turnSeconds, noRepeat })).toEqual(SETTINGS)
   }
 })
 

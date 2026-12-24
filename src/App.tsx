@@ -2,6 +2,8 @@ import { useLayoutEffect } from 'preact/hooks'
 import { Drawer, drawerOpener } from './Drawer'
 import { Lobby } from './Lobby'
 import { MessageArea } from './messages'
+import { Stage } from './Stage'
+import { openGame } from './turn'
 
 export function App() {
   const opener = drawerOpener.value
@@ -14,7 +16,7 @@ export function App() {
   return (
     <>
       <main inert={opener !== null}>
-        <Lobby />
+        {openGame.value ? <Stage game={openGame.value} /> : <Lobby />}
       </main>
       {opener && <Drawer />}
       <MessageArea />

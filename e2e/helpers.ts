@@ -11,7 +11,7 @@ export const lobby = (page: Page) => ({
 })
 
 const turnSizeIn = (place: Locator, size: number) =>
-  place.locator('[role=radiogroup], fieldset', { hasText: /lượt/ }).locator('label', { hasText: String(size) }).locator('input')
+  place.locator('[role=radiogroup], fieldset', { hasText: /HS\/lượt|Số học sinh/ }).locator('label', { hasText: String(size) }).locator('input')
 
 export const drawer = (page: Page) => {
   const root = page.getByRole('dialog', { name: 'Cài đặt' })
@@ -23,6 +23,7 @@ export const drawer = (page: Page) => {
     light: root.getByRole('radio', { name: 'Sáng' }),
     dark: root.getByRole('radio', { name: 'Tối' }),
     fullscreen: root.getByRole('switch', { name: 'Mở toàn màn hình' }),
+    turnSeconds: (seconds: number) => root.getByRole('radio', { name: `${seconds} giây` }),
     noRepeat: root.getByRole('switch', { name: 'Không gọi lại em đã lên bảng' }),
     turnSize: (size: number) => turnSizeIn(root, size),
   }
@@ -111,6 +112,44 @@ export async function openClasses(
 ) {
   await openWithSaved(page, withClasses(classes, more))
   await lobby(page).settings.click()
+}
+
+export const stage = (page: Page) => {
+  const root = page.locator('.stage')
+  return {
+    root,
+    start: root.getByRole('button', { name: 'Bắt đầu' }),
+    back: root.getByRole('button', { name: 'Đổi trò chơi' }),
+    picture: root.getByRole('img'),
+    live: root.locator('.live'),
+    banner: root.getByRole('status'),
+    progress: root.locator('.progress'),
+    count: root.getByText('Có thể gọi'),
+  }
+}
+
+export const result = (page: Page) => {
+  const root = page.getByRole('dialog', { name: /^Mời .*em lên bảng$/ })
+  return {
+    root,
+    names: root.locator('.winner'),
+    record: root.getByRole('button', { name: 'Ghi nhận', exact: true }),
+    next: root.getByRole('button', { name: 'Ghi nhận và chơi tiếp' }),
+    close: root.getByRole('button', { name: 'Đóng, không ghi nhận' }),
+  }
+}
+
+export const card = (page: Page, title = 'Vòng quay gọi tên') => page.getByRole('button', { name: title })
+
+/**
+ * Opens the stage of the wheel with saved classes. From then on time stands still and passes only
+ * with `page.clock.runFor`, so that a turn takes no longer than its pictures need.
+ */
+export async function openStage(page: Page, classes: Record<string, (string | object)[]>, more: More = {}) {
+  await page.clock.install({ time: new Date(2026, 11, 25, 8) })
+  await openWithSaved(page, withClasses(classes, { ...more, settings: { turnSeconds: 8, ...more.settings } }))
+  await page.clock.pauseAt(new Date(2026, 11, 25, 9))
+  await card(page).click()
 }
 
 export const message = (page: Page) => page.getByRole('status').locator('p')

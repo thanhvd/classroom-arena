@@ -105,9 +105,9 @@ Source: REQ-049
 - **THEN** the number of picks per student differs no more than chance explains
 
 ### Requirement: Nobody can be picked
-When no student is eligible, a turn SHALL pick nobody, and the lobby SHALL say why and what the teacher can do.
+When no student is eligible, a turn SHALL pick nobody, and the lobby SHALL say why and what the teacher can do. When a turn is requested, no game SHALL start, a message SHALL give the same reason, and the settings SHALL open.
 
-Source: REQ-046
+Source: REQ-046, DEF-006
 
 #### Scenario: Everyone present has been called
 - **GIVEN** no-repeat is on, and every student is either called or absent
@@ -123,6 +123,11 @@ Source: REQ-046
 - **GIVEN** the active class has no students
 - **WHEN** the lobby is shown
 - **THEN** it asks for a name list, and a draw picks nobody
+
+#### Scenario: A turn is requested
+- **GIVEN** a stage is open and nobody can be picked, for any of these reasons
+- **WHEN** the teacher starts a turn
+- **THEN** no game starts, a message gives the reason, the class settings open, and the stage shows the reason in place of the game
 
 ### Requirement: A counted turn raises the number of calls
 When a turn is counted, each picked student's number of calls SHALL rise by one. While no-repeat is on, the student SHALL also join the called list, once at most.

@@ -30,7 +30,22 @@ Needs Node.js 24 or later.
 | `src/sample.ts` | The 35 invented sample names |
 | `src/messages.tsx` | `showMessage()` and the message area |
 | `src/Drawer.tsx` | Settings drawer, its tabs, display settings and rules for a turn |
-| `src/Lobby.tsx` | Lobby |
+| `src/Lobby.tsx` | Lobby with the game cards, and the controls it shares with the stage |
+| `src/games.ts` | What a game has to provide, and the list of games |
+| `src/games/` | One file per game, and `recorder.ts`, a stand-in canvas for their tests |
+| `src/turn.ts` | A turn from the draw to its record, and the only animation loop |
+| `src/paint.ts` | Draws the picture of a game sharply, and moving text quickly |
+| `src/Stage.tsx` | Frame of every game: header, live name, picture, story text, progress, Space and swipe |
+| `src/Result.tsx` | Who was picked, and what the teacher does with it |
 | `src/shortcuts.ts` | Single-key shortcuts that do not disturb typing |
 | `src/styles.css` | Styles; all colors are variables at the top |
 | `vite.config.ts` | Build, including the content security policy |
+
+## Adding a game
+
+1. Write `src/games/<name>.ts` with one exported `Game`. `src/games.ts` explains each part.
+2. Add it to `GAMES` in `src/games.ts`.
+3. Run `npm test`. `src/games.test.ts` checks the contract for every game in the list.
+4. Add a test that finds the winners in what the game draws at the end, like `src/games/wheel.test.ts`.
+
+A game only answers what its picture looks like at a given second. Clock, size, start, cancel, reduced motion and result belong to the stage.
