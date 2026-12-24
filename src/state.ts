@@ -4,6 +4,16 @@ import { SAMPLE_NAMES } from './sample'
 
 const THEMES = ['light', 'dark'] as const
 export type Theme = (typeof THEMES)[number]
+export const TURN_SIZES = [1, 2, 3] as const
+
+/** These apply to all classes. */
+export interface Settings {
+  theme: Theme
+  /** How many students a turn picks. */
+  turnSize: (typeof TURN_SIZES)[number]
+  /** Whether called students wait until the called list is reset. */
+  noRepeat: boolean
+}
 
 /**
  * A change that adds a field, such as points, must keep the record whole: a student's history
@@ -13,18 +23,25 @@ export interface Student {
   id: string
   name: string
   absent: boolean
+  /** How often in all; resetting the called list does not change it. */
+  calledCount: number
 }
 
 export interface SchoolClass {
   id: string
   name: string
   students: Student[]
+  /**
+   * Students called in this round, in calling order. Can hold ids of students who have been removed
+   * since; `calledStudents` leaves them out.
+   */
+  calledIds: string[]
 }
 
 /** Everything that is kept on the device. */
 export interface AppState {
   version: 1
-  settings: { theme: Theme }
+  settings: Settings
   /** Never empty. */
   classes: SchoolClass[]
   activeClassId: string
@@ -32,12 +49,13 @@ export interface AppState {
 
 export const defaultState: AppState = {
   version: 1,
-  settings: { theme: 'light' },
+  settings: { theme: 'light', turnSize: 1, noRepeat: true },
   classes: [
     {
       id: 'sample',
       name: 'Lớp mẫu',
-      students: SAMPLE_NAMES.map((name, i) => ({ id: `sample-${i + 1}`, name, absent: false })),
+      students: SAMPLE_NAMES.map((name, i) => newStudent(`sample-${i + 1}`, name)),
+      calledIds: [],
     },
   ],
   activeClassId: 'sample',
@@ -45,9 +63,13 @@ export const defaultState: AppState = {
 
 export const appState = signal(defaultState)
 
-export function setTheme(theme: Theme) {
+function newStudent(id: string, name: string): Student {
+  return { id, name, absent: false, calledCount: 0 }
+}
+
+export function changeSettings(changes: Partial<Settings>) {
   const state = appState.peek()
-  appState.value = { ...state, settings: { ...state.settings, theme } }
+  appState.value = { ...state, settings: { ...state.settings, ...changes } }
 }
 
 export function activeClass(state = appState.value): SchoolClass {
@@ -61,7 +83,7 @@ export function selectClass(id: string) {
 /** The new class is empty and becomes the active one. */
 export function addClass(name: string) {
   const state = appState.peek()
-  const added = { id: newId(), name, students: [] }
+  const added = { id: newId(), name, students: [], calledIds: [] }
   appState.value = { ...state, classes: [...state.classes, added], activeClassId: added.id }
 }
 
@@ -81,7 +103,7 @@ export function deleteClass(id: string) {
 export function replaceRoster(classId: string, names: string[]) {
   changeClass(classId, (old) => {
     const { matched } = matchRoster(old.students, names)
-    const students = names.map((name, i) => matched[i] ?? { id: newId(), name, absent: false })
+    const students = names.map((name, i) => matched[i] ?? newStudent(newId(), name))
     return { ...old, students }
   })
 }
@@ -92,6 +114,31 @@ export function setAbsent(classId: string, studentId: string, absent: boolean) {
 
 export function clearAbsences(classId: string) {
   changeStudents(classId, (old) => ({ ...old, absent: false }))
+}
+
+/** Counts a finished turn for its students. `noRepeat` is the setting the turn started with. */
+export function markCalled(classId: string, studentIds: string[], noRepeat: boolean) {
+  // One change, so that another window's data can replace it only as a whole.
+  changeClass(classId, (old) => ({
+    ...old,
+    calledIds: noRepeat ? [...new Set([...old.calledIds, ...studentIds])] : old.calledIds,
+    students: old.students.map((student) =>
+      studentIds.includes(student.id)
+        ? { ...student, calledCount: student.calledCount + 1 }
+        : student,
+    ),
+  }))
+}
+
+export function restoreCalled(classId: string, studentId: string) {
+  changeClass(classId, (old) => ({
+    ...old,
+    calledIds: old.calledIds.filter((id) => id !== studentId),
+  }))
+}
+
+export function resetCalled(classId: string) {
+  changeClass(classId, (old) => ({ ...old, calledIds: [] }))
 }
 
 function changeStudents(classId: string, change: (old: Student) => Student) {
@@ -124,6 +171,7 @@ export function parseState(text: string): AppState | null {
   }
   if (!isRecord(data) || data.version !== 1) return null
   const settings = isRecord(data.settings) ? data.settings : {}
+  const defaults = defaultState.settings
   const classes = parseClasses(data.classes)
   if (!classes) return null
   return {
@@ -131,7 +179,9 @@ export function parseState(text: string): AppState | null {
     version: 1,
     settings: {
       ...settings,
-      theme: THEMES.find((theme) => theme === settings.theme) ?? defaultState.settings.theme,
+      theme: THEMES.find((theme) => theme === settings.theme) ?? defaults.theme,
+      turnSize: TURN_SIZES.find((size) => size === settings.turnSize) ?? defaults.turnSize,
+      noRepeat: typeof settings.noRepeat === 'boolean' ? settings.noRepeat : defaults.noRepeat,
     },
     classes,
     activeClassId: (classes.find(({ id }) => id === data.activeClassId) ?? classes[0]!).id,
@@ -144,12 +194,29 @@ function parseClasses(data: unknown): SchoolClass[] | null {
   if (data.length === 0) return defaultState.classes
   return data.map((one) => ({
     ...one,
-    students: one.students.map((student) => ({ ...student, absent: student.absent === true })),
+    calledIds: one.calledIds ?? [],
+    students: one.students.map((student) => ({
+      ...student,
+      absent: student.absent === true,
+      calledCount: isCount(student.calledCount) ? student.calledCount : 0,
+    })),
   }))
 }
 
+/** Apart from `calledIds`, which data from before the called list does not have. */
 function isClass(value: unknown): value is SchoolClass {
-  return hasIdAndName(value) && Array.isArray(value.students) && value.students.every(hasIdAndName)
+  if (!hasIdAndName(value)) return false
+  const { students, calledIds = [] } = value
+  return (
+    Array.isArray(students) &&
+    students.every(hasIdAndName) &&
+    Array.isArray(calledIds) &&
+    calledIds.every((id) => typeof id === 'string')
+  )
+}
+
+function isCount(value: unknown) {
+  return Number.isInteger(value) && Number(value) >= 0
 }
 
 function hasIdAndName(value: unknown): value is Record<string, unknown> {

@@ -1,12 +1,17 @@
 import { ClassSelect } from './ClassTab'
-import { openDrawer } from './Drawer'
+import { openDrawer, TurnSizeOptions } from './Drawer'
 import { fullscreenSupported, isFullscreen, toggleFullscreen } from './fullscreen'
 import { FullscreenIcon, MoonIcon, SettingsIcon } from './icons'
 import { PRODUCT_NAME } from './product'
-import { appState, setTheme } from './state'
+import { eligibleStudents, nobodyLeftText } from './selection'
+import { activeClass, appState, changeSettings } from './state'
 
 export function Lobby() {
-  const dark = appState.value.settings.theme === 'dark'
+  const { settings } = appState.value
+  const dark = settings.theme === 'dark'
+  const current = activeClass()
+  const eligible = eligibleStudents(current, settings).length
+  const absent = current.students.filter((student) => student.absent).length
   return (
     <div class="lobby">
       <header class="lobby-header">
@@ -16,13 +21,25 @@ export function Lobby() {
         </div>
         <div class="toolbar" role="group" aria-label="Công cụ">
           <ClassSelect />
+          <div
+            class="turn-size"
+            role="radiogroup"
+            aria-label="Số học sinh mỗi lượt"
+            title="Số học sinh mỗi lượt"
+          >
+            <span aria-hidden="true">HS/lượt</span>
+            <TurnSizeOptions />
+          </div>
+          <p class="count">
+            Có thể gọi {eligible}/{current.students.length} em{absent > 0 && ` (vắng ${absent})`}
+          </p>
           <button
             type="button"
             class="button icon-button"
             aria-label="Dùng giao diện tối"
             title="Dùng giao diện tối"
             aria-pressed={dark}
-            onClick={() => setTheme(dark ? 'light' : 'dark')}
+            onClick={() => changeSettings({ theme: dark ? 'light' : 'dark' })}
           >
             <MoonIcon />
           </button>
@@ -50,6 +67,7 @@ export function Lobby() {
         </div>
       </header>
 
+      {eligible === 0 && <p class="error">{nobodyLeftText(current)}</p>}
       <p class="privacy">
         <strong>Dữ liệu ở lại máy này.</strong> Mọi thứ chỉ được lưu trong trình duyệt này, trên
         thiết bị này, và không được gửi đi đâu.

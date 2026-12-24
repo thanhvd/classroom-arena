@@ -1,6 +1,7 @@
 import { effect, signal } from '@preact/signals'
 import { useRef, useState } from 'preact/hooks'
 import { Dialog } from './Dialog'
+import { RestoreIcon } from './icons'
 import { showMessage } from './messages'
 import {
   cleanName,
@@ -15,6 +16,14 @@ import {
 } from './roster'
 import { SAMPLE_NAMES } from './sample'
 import {
+  calledStudents,
+  clearDesignation,
+  designatedIds,
+  eligibleStudents,
+  nobodyLeftText,
+  toggleDesignated,
+} from './selection'
+import {
   activeClass,
   addClass,
   appState,
@@ -22,6 +31,8 @@ import {
   deleteClass,
   renameClass,
   replaceRoster,
+  resetCalled,
+  restoreCalled,
   selectClass,
   setAbsent,
   type SchoolClass,
@@ -35,6 +46,9 @@ export function ClassTab() {
       <ClassGroup current={current} />
       <RosterGroup key={current.id} current={current} />
       <AttendanceGroup current={current} />
+      {/* The keys close an open designation and an open question when the class changes. */}
+      <DesignationGroup key={`designation-${current.id}`} current={current} />
+      <CalledGroup key={`called-${current.id}`} current={current} />
     </>
   )
 }
@@ -376,7 +390,7 @@ function AttendanceGroup({ current }: { current: SchoolClass }) {
             Bấm vào tên em vắng mặt. Dấu vắng được giữ cho đến khi thầy cô bỏ, và không ảnh hưởng đến
             lịch sử của em.
           </p>
-          <div class="chips" role="group" aria-label="Học sinh vắng">
+          <div class="chips absences" role="group" aria-label="Học sinh vắng">
             {students.map((student, i) => (
               <button
                 type="button"
@@ -396,6 +410,136 @@ function AttendanceGroup({ current }: { current: SchoolClass }) {
             </button>
           </div>
         </>
+      )}
+    </section>
+  )
+}
+
+/** Closed at first, because the settings are often opened on the projector. */
+function DesignationGroup({ current }: { current: SchoolClass }) {
+  const { settings } = appState.value
+  const shown = listNames(current.students.map(({ name }) => name))
+  const eligible = new Set(eligibleStudents(current, settings))
+  const chosen = designatedIds.value
+  return (
+    <section class="group" aria-labelledby="designation-title">
+      <details>
+        <summary>
+          <h3 id="designation-title">Chỉ định cho lượt tới</h3>
+          <span class="status">
+            {chosen.length > 0 ? `Đã chọn ${chosen.length}/${settings.turnSize}` : 'Ngẫu nhiên'}
+          </span>
+        </summary>
+        <div class="stack">
+          {eligible.size === 0 ? (
+            <p class="soft">{nobodyLeftText(current)}</p>
+          ) : (
+            <>
+              <p class="soft">
+                Các em được chọn ở đây chắc chắn có trong lượt tới; chỗ còn lại là ngẫu nhiên. Chọn
+                được tối đa {settings.turnSize} em; khi đã đủ, em mới thay em được chọn trước nhất. Chỉ
+                định tự hết sau một lượt hoặc khi đổi lớp, và chỉ hiện ở đây.
+              </p>
+              <div class="chips" role="group" aria-label="Học sinh được chỉ định">
+                {current.students.map(
+                  (student, i) =>
+                    eligible.has(student) && (
+                      <button
+                        type="button"
+                        class="button chip"
+                        key={student.id}
+                        title={student.name}
+                        aria-pressed={chosen.includes(student.id)}
+                        onClick={() => toggleDesignated(student.id)}
+                      >
+                        {i + 1}. {shown[i]}
+                      </button>
+                    ),
+                )}
+              </div>
+              <div class="buttons">
+                <button type="button" class="button" onClick={clearDesignation}>
+                  Hủy chỉ định
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </details>
+    </section>
+  )
+}
+
+function CalledGroup({ current }: { current: SchoolClass }) {
+  const { id, name } = current
+  const [asking, setAsking] = useState(false)
+  const title = useRef<HTMLHeadingElement>(null)
+  const called = calledStudents(current)
+  return (
+    <section class="group stack" aria-labelledby="called-title">
+      <h3 id="called-title" tabIndex={-1} ref={title}>
+        Đã lên bảng ({called.length})
+      </h3>
+      {called.length === 0 ? (
+        <p class="soft">Chưa có em nào được gọi.</p>
+      ) : (
+        <>
+          <p class="soft">
+            {appState.value.settings.noRepeat
+              ? 'Các em này không được chọn nữa cho đến khi thầy cô đặt lại danh sách. Bấm vào tên để đưa một em trở lại.'
+              : 'Đang cho phép gọi lại, nên các em này vẫn có thể được chọn. Bấm vào tên để bỏ một em khỏi danh sách.'}
+          </p>
+          <div class="chips" role="group" aria-label="Học sinh đã lên bảng">
+            {called.map(({ number, student }) => (
+              <button
+                type="button"
+                class="button chip"
+                key={student.id}
+                title="Bỏ khỏi danh sách đã gọi"
+                onClick={(event) => {
+                  // The next student moves under the pointer and must not take a double click.
+                  if (event.detail > 1) return
+                  title.current!.focus({ preventScroll: true }) // this button is about to go
+                  showMessage(`Đã bỏ ${student.name} khỏi danh sách đã gọi.`)
+                  restoreCalled(id, student.id)
+                }}
+              >
+                <span>
+                  {number}. {student.name}
+                </span>
+                <RestoreIcon />
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <div class="buttons">
+        <button
+          type="button"
+          class="button"
+          onClick={() => {
+            if (called.length > 0) setAsking(true)
+            else showMessage('Chưa có em nào được gọi, nên không cần đặt lại.')
+          }}
+        >
+          Đặt lại danh sách đã gọi
+        </button>
+      </div>
+      {asking && (
+        <Dialog
+          title={`Đặt lại danh sách đã gọi của lớp “${name}”?`}
+          action="Đặt lại"
+          onAction={() => {
+            showMessage(`Đã đặt lại danh sách đã gọi của lớp “${name}”.`)
+            resetCalled(id)
+          }}
+          onClose={() => setAsking(false)}
+        >
+          <p>
+            {called.length} em sẽ được bỏ khỏi danh sách, và danh sách này không lấy lại được. Số lần
+            lên bảng và phần lịch sử còn lại của các em được giữ nguyên.
+          </p>
+        </Dialog>
       )}
     </section>
   )

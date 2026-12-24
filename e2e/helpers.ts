@@ -1,12 +1,17 @@
-import type { Page } from '@playwright/test'
-import { defaultState } from '../src/state'
+import type { Locator, Page } from '@playwright/test'
+import { defaultState, type Settings } from '../src/state'
 import { COPY_PREFIX, STORAGE_KEY } from '../src/storage'
 
 export const lobby = (page: Page) => ({
   theme: page.getByRole('button', { name: 'Dùng giao diện tối' }),
   fullscreen: page.getByRole('button', { name: 'Mở toàn màn hình' }),
   settings: page.getByRole('button', { name: 'Cài đặt', exact: true }),
+  turnSize: (size: number) => turnSizeIn(page.locator('main'), size),
+  count: page.locator('main').getByText('Có thể gọi'),
 })
+
+const turnSizeIn = (place: Locator, size: number) =>
+  place.locator('[role=radiogroup], fieldset', { hasText: /lượt/ }).locator('label', { hasText: String(size) }).locator('input')
 
 export const drawer = (page: Page) => {
   const root = page.getByRole('dialog', { name: 'Cài đặt' })
@@ -18,6 +23,8 @@ export const drawer = (page: Page) => {
     light: root.getByRole('radio', { name: 'Sáng' }),
     dark: root.getByRole('radio', { name: 'Tối' }),
     fullscreen: root.getByRole('switch', { name: 'Mở toàn màn hình' }),
+    noRepeat: root.getByRole('switch', { name: 'Không gọi lại em đã lên bảng' }),
+    turnSize: (size: number) => turnSizeIn(root, size),
   }
 }
 
@@ -41,6 +48,12 @@ export const classTab = (page: Page) => {
     sample: button('Dùng 35 tên mẫu'),
     students: root.getByRole('group', { name: 'Học sinh vắng' }).getByRole('button'),
     everyonePresent: button('Tất cả có mặt'),
+    designation: root.locator('summary'),
+    designate: root.getByRole('group', { name: 'Học sinh được chỉ định' }).getByRole('button'),
+    cancelDesignation: button('Hủy chỉ định'),
+    called: root.getByRole('group', { name: 'Học sinh đã lên bảng' }).getByRole('button'),
+    calledTitle: root.getByRole('heading', { name: /^Đã lên bảng/ }),
+    resetCalled: button('Đặt lại danh sách đã gọi'),
   }
 }
 
@@ -61,22 +74,42 @@ export const lobbyClass = (page: Page) =>
 const student = (name: string | object, i: number) => ({
   id: `s${i}`,
   absent: false,
+  calledCount: 0,
   ...(typeof name === 'string' ? { name } : name),
 })
 
+interface More {
+  /** For each class the places of the called students, from 0, in calling order. */
+  called?: Record<string, number[]>
+  settings?: Partial<Settings>
+}
+
 /** Saved data with these classes; a student is a name or an object with a name and more. */
-export const withClasses = (classes: Record<string, (string | object)[]>) => {
+export const withClasses = (
+  classes: Record<string, (string | object)[]>,
+  { called = {}, settings }: More = {},
+) => {
   const list = Object.entries(classes).map(([name, students]) => ({
     id: name,
     name,
     students: students.map(student),
+    calledIds: (called[name] ?? []).map((i) => `s${i}`),
   }))
-  return JSON.stringify({ ...defaultState, classes: list, activeClassId: list[0]!.id })
+  return JSON.stringify({
+    ...defaultState,
+    settings: { ...defaultState.settings, ...settings },
+    classes: list,
+    activeClassId: list[0]!.id,
+  })
 }
 
 /** Opens the class settings as if these classes had been saved on an earlier visit. */
-export async function openClasses(page: Page, classes: Record<string, (string | object)[]>) {
-  await openWithSaved(page, withClasses(classes))
+export async function openClasses(
+  page: Page,
+  classes: Record<string, (string | object)[]>,
+  more?: More,
+) {
+  await openWithSaved(page, withClasses(classes, more))
   await lobby(page).settings.click()
 }
 

@@ -31,7 +31,7 @@ test('the toolbar switches lobby and drawer to dark, also after a reload', async
   await page.reload()
   await expectPage(page, DARK)
   await expect(lobby(page).theme).toHaveAttribute('aria-pressed', 'true')
-  expect(await saved(page)).toEqual({ ...defaultState, settings: { theme: 'dark' } })
+  expect(await saved(page)).toEqual({ ...defaultState, settings: { ...defaultState.settings, theme: 'dark' } })
 })
 
 test('the drawer switches the whole app back to light', async ({ page }) => {

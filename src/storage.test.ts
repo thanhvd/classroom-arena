@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { addClass, appState, defaultState, parseState, setTheme } from './state'
+import { addClass, appState, changeSettings, defaultState, parseState } from './state'
 import { COPY_PREFIX, latestCopy, loadState, startSaving, STORAGE_KEY, stored as savedState } from './storage'
 
 const NOW = 1_766_620_800_000
@@ -41,7 +41,7 @@ test('empty storage gives the defaults and writes nothing', () => {
 test('readable data is loaded', () => {
   stored.set(STORAGE_KEY, '{"version":1,"settings":{"theme":"dark"}}')
   expect(loadState()).toEqual({
-    state: { ...defaultState, settings: { theme: 'dark' } },
+    state: { ...defaultState, settings: { ...defaultState.settings, theme: 'dark' } },
     canSave: true,
   })
 })
@@ -70,7 +70,7 @@ test('when the copy cannot be stored, the original stays and is not overwritten 
   setItem.mockImplementation((key, value) => void stored.set(key, value))
   const onFail = vi.fn()
   const stop = startSaving(loaded.canSave, onFail)
-  setTheme('dark')
+  changeSettings({ theme: 'dark' })
   stop()
   expect(onFail.mock.calls).toEqual([['failed']])
   expect([...stored]).toEqual([
@@ -93,7 +93,7 @@ test('denied storage gives the defaults', () => {
 test('nothing is written before the first change, and a change is written once', () => {
   const stop = startSaving(true, vi.fn())
   expect(setItem).not.toHaveBeenCalled()
-  setTheme('dark')
+  changeSettings({ theme: 'dark' })
   stop()
   expect(setItem).toHaveBeenCalledOnce()
   expect(loadState().state.settings.theme).toBe('dark')
@@ -103,7 +103,7 @@ test('a full storage calls the callback and keeps the new state', () => {
   setItem.mockImplementation(throwFull)
   const onFail = vi.fn()
   const stop = startSaving(true, onFail)
-  setTheme('dark')
+  changeSettings({ theme: 'dark' })
   stop()
   expect(onFail.mock.calls).toEqual([['failed']])
   expect(appState.value.settings.theme).toBe('dark')
@@ -111,7 +111,7 @@ test('a full storage calls the callback and keeps the new state', () => {
 
 describe('another window', () => {
   const NEWER = '{"version":2,"classes":["precious"]}'
-  const theirs = JSON.stringify({ ...defaultState, settings: { theme: 'dark' }, other: 1 })
+  const theirs = JSON.stringify({ ...defaultState, settings: { ...defaultState.settings, theme: 'dark' }, other: 1 })
   const report = vi.fn()
   let stop: () => void
 
@@ -160,7 +160,7 @@ describe('another window', () => {
 
   test('the active class stays, unless it was deleted', () => {
     const two = parseState(theirs)!
-    two.classes = [...two.classes, { id: 'B', name: 'Lớp 7B', students: [] }]
+    two.classes = [...two.classes, { id: 'B', name: 'Lớp 7B', students: [], calledIds: [] }]
     stored.set(STORAGE_KEY, JSON.stringify({ ...two, activeClassId: 'B' }))
     storageEvent()
     expect(appState.value).toEqual({ ...two, activeClassId: 'sample' })
@@ -193,8 +193,8 @@ describe('another window', () => {
 
   test('a change saved after a failure is not lost', () => {
     setItem.mockImplementationOnce(throwFull)
-    setTheme('dark')
-    setTheme('light')
+    changeSettings({ theme: 'dark' })
+    changeSettings({ theme: 'light' })
     stored.set(STORAGE_KEY, theirs)
     storageEvent()
     expect(report.mock.calls).toEqual([['failed']])

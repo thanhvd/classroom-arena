@@ -93,12 +93,12 @@ test('Esc closes the drawer and returns focus', async ({ page }) => {
 
 test('a click on the backdrop closes the drawer and does not reach the page', async ({ page }) => {
   // At this width the theme control is under the backdrop and not under the drawer.
-  await page.setViewportSize({ width: 760, height: 700 })
+  await page.setViewportSize({ width: 1280, height: 700 })
   await page.goto('/')
   const box = (await lobby(page).theme.boundingBox())!
   await lobby(page).settings.click()
-  await expect.poll(async () => (await drawer(page).root.boundingBox())!.x).toBe(760 - 448) // has stopped
-  expect(box.x + box.width).toBeLessThan(760 - 448)
+  await expect.poll(async () => (await drawer(page).root.boundingBox())!.x).toBe(1280 - 448) // has stopped
+  expect(box.x + box.width).toBeLessThan(1280 - 448)
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
   await expect(drawer(page).root).toHaveCount(0)
   await expect(lobby(page).settings).toBeFocused()
@@ -179,12 +179,14 @@ test('at 320 px every control lies inside the viewport and has a name', async ({
     )
     expect(Math.max(...widths)).toBeLessThanOrEqual(320)
   }
-  await check('main', 4)
+  await check('main', 7) // class selector, 3 turn sizes, theme, fullscreen, settings
   await lobby(page).settings.click()
-  // Close, 2 tabs, class selector and 3 buttons, name list and 3 buttons, 35 students, everyone present.
-  await check('[role=dialog]', 47)
+  await classTab(page).designation.click()
+  // Close, 2 tabs, class selector and 3 buttons, name list and 3 buttons, 35 students, everyone
+  // present; designation: 35 students and cancel; called list: its title takes the focus, and reset.
+  await check('[role=dialog]', 85)
   await drawer(page).displayTab.click()
-  await check('[role=dialog]', 6)
+  await check('[role=dialog]', 10) // close, 2 tabs, 2 themes, fullscreen, 3 turn sizes, no-repeat
 })
 
 test('at 320 px with 200% text the drawer options and the switch stay visible', async ({ page }) => {
@@ -213,7 +215,7 @@ test('with forced colors the fullscreen switch looks different on and off', asyn
   await page.emulateMedia({ forcedColors: 'active' })
   await page.goto('/')
   await openDisplaySettings(page)
-  const track = drawer(page).root.locator('.switch-track')
+  const track = drawer(page).fullscreen.locator('.switch-track')
   const off = await track.screenshot({ animations: 'disabled' })
   await drawer(page).fullscreen.evaluate((element) => element.setAttribute('aria-checked', 'true'))
   const on = await track.screenshot({ animations: 'disabled' })

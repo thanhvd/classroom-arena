@@ -16,7 +16,7 @@ test('the first run uses the defaults and writes nothing before a change', async
   expect(await page.evaluate(() => localStorage.length)).toBe(0)
   await expect(message(page)).toHaveCount(0)
   await lobby(page).theme.click()
-  expect(await saved(page)).toEqual({ ...defaultState, settings: { theme: 'dark' } })
+  expect(await saved(page)).toEqual({ ...defaultState, settings: { ...defaultState.settings, theme: 'dark' } })
 })
 
 test('one value that is not allowed gets its default, the others are kept', async ({ page }) => {
@@ -24,13 +24,14 @@ test('one value that is not allowed gets its default, the others are kept', asyn
   await expect(lobby(page).theme).toHaveAttribute('aria-pressed', 'false')
   await expect(message(page)).toHaveCount(0)
   await lobby(page).theme.click()
-  expect(await saved(page)).toEqual({ ...defaultState, settings: { theme: 'dark', other: 5 } })
+  expect(await saved(page)).toEqual({ ...defaultState, settings: { ...defaultState.settings, theme: 'dark', other: 5 } })
 })
 
 for (const [name, text] of [
   ['damaged data', DAMAGED],
   ['data from a newer version', '{"version":2,"settings":{"theme":"dark"}}'],
   ['classes that are not a list', '{"version":1,"settings":{"theme":"dark"},"classes":{"a":1}}'],
+  ['a called list with a wrong structure', '{"version":1,"classes":[{"id":"A","name":"A","students":[],"calledIds":5}]}'],
   ['a student without a name', withClasses({ 'Lớp 6A': [{ name: null }] })],
 ] as const) {
   test(`${name}: defaults, a copy and a message`, async ({ page }) => {

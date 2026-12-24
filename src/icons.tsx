@@ -28,6 +28,12 @@ export const SettingsIcon = () => (
   </Icon>
 )
 
+export const RestoreIcon = () => (
+  <Icon>
+    <path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />
+  </Icon>
+)
+
 export const CloseIcon = () => (
   <Icon>
     <path d="M6 6l12 12M18 6L6 18" />

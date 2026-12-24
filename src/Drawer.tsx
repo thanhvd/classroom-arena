@@ -1,11 +1,11 @@
 import { signal } from '@preact/signals'
-import { useLayoutEffect, useRef } from 'preact/hooks'
+import { useId, useLayoutEffect, useRef } from 'preact/hooks'
 import { ClassTab } from './ClassTab'
 import { dialogOpen } from './Dialog'
 import { useDropRestOfDoubleClick } from './doubleClick'
 import { fullscreenSupported, isFullscreen, toggleFullscreen } from './fullscreen'
 import { CloseIcon } from './icons'
-import { appState, setTheme, type Theme } from './state'
+import { appState, changeSettings, TURN_SIZES, type Theme } from './state'
 import { latestCopy } from './storage'
 
 /** The control that opened the drawer and gets the focus back; null while the drawer is closed. */
@@ -26,7 +26,7 @@ const THEME_OPTIONS: [Theme, string][] = [
 
 const TABS = [
   ['Lớp học', ClassTab],
-  ['Hiển thị', DisplayTab],
+  ['Hiển thị & luật', DisplayTab],
 ] as const
 
 /** Index in TABS; remembered until the page is closed. */
@@ -112,24 +112,55 @@ function Tabs() {
   )
 }
 
+interface OptionsProps<T> {
+  options: readonly (readonly [T, string])[]
+  value: T
+  onSelect: (value: T) => void
+}
+
+/** One choice out of a few. The element around it gives the group its name. */
+function Options<T extends string | number>({ options, value, onSelect }: OptionsProps<T>) {
+  const name = useId() // the same choice can be in the lobby and in the drawer
+  return (
+    <div class="options">
+      {options.map(([option, label]) => (
+        <label class="option" key={option}>
+          <input
+            type="radio"
+            name={name}
+            checked={option === value}
+            onChange={() => onSelect(option)}
+          />
+          {label}
+        </label>
+      ))}
+    </div>
+  )
+}
+
+const TURN_SIZE_OPTIONS = TURN_SIZES.map((size) => [size, String(size)] as const)
+
+export function TurnSizeOptions() {
+  return (
+    <Options
+      options={TURN_SIZE_OPTIONS}
+      value={appState.value.settings.turnSize}
+      onSelect={(turnSize) => changeSettings({ turnSize })}
+    />
+  )
+}
+
 function DisplayTab() {
+  const { theme, noRepeat } = appState.value.settings
   return (
     <>
       <fieldset class="group">
         <legend>Giao diện</legend>
-        <div class="options">
-          {THEME_OPTIONS.map(([theme, label]) => (
-            <label class="option" key={theme}>
-              <input
-                type="radio"
-                name="theme"
-                checked={appState.value.settings.theme === theme}
-                onChange={() => setTheme(theme)}
-              />
-              {label}
-            </label>
-          ))}
-        </div>
+        <Options
+          options={THEME_OPTIONS}
+          value={theme}
+          onSelect={(chosen) => changeSettings({ theme: chosen })}
+        />
       </fieldset>
       {fullscreenSupported && (
         <button
@@ -143,6 +174,21 @@ function DisplayTab() {
           <span class="switch-track" />
         </button>
       )}
+      <fieldset class="group">
+        <legend>Số học sinh mỗi lượt</legend>
+        <TurnSizeOptions />
+      </fieldset>
+      <button
+        type="button"
+        class="group switch"
+        role="switch"
+        aria-checked={noRepeat}
+        onClick={() => changeSettings({ noRepeat: !noRepeat })}
+      >
+        <span class="switch-label">Không gọi lại em đã lên bảng</span>
+        <span class="switch-track" />
+      </button>
+      <p class="soft">Số học sinh mỗi lượt và cách gọi áp dụng cho mọi lớp.</p>
     </>
   )
 }
