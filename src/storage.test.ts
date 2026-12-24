@@ -1,11 +1,12 @@
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { appState, defaultState, setTheme } from './state'
-import { COPY_PREFIX, loadState, startSaving, STORAGE_KEY } from './storage'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { addClass, appState, defaultState, parseState, setTheme } from './state'
+import { COPY_PREFIX, latestCopy, loadState, startSaving, STORAGE_KEY, stored as savedState } from './storage'
 
 const NOW = 1_766_620_800_000
 const DAMAGED = '{"version":1,'
 
 let stored: Map<string, string>
+let storageEvent: () => void
 const setItem = vi.fn((key: string, value: string) => void stored.set(key, value))
 const throwFull = () => {
   throw new DOMException('full', 'QuotaExceededError')
@@ -21,6 +22,8 @@ beforeEach(() => {
     setItem,
     removeItem: (key: string) => stored.delete(key),
   })
+  vi.stubGlobal('addEventListener', (_: string, listener: () => void) => (storageEvent = listener))
+  vi.stubGlobal('removeEventListener', vi.fn())
 })
 
 afterEach(() => {
@@ -38,7 +41,7 @@ test('empty storage gives the defaults and writes nothing', () => {
 test('readable data is loaded', () => {
   stored.set(STORAGE_KEY, '{"version":1,"settings":{"theme":"dark"}}')
   expect(loadState()).toEqual({
-    state: { version: 1, settings: { theme: 'dark' } },
+    state: { ...defaultState, settings: { theme: 'dark' } },
     canSave: true,
   })
 })
@@ -69,7 +72,7 @@ test('when the copy cannot be stored, the original stays and is not overwritten 
   const stop = startSaving(loaded.canSave, onFail)
   setTheme('dark')
   stop()
-  expect(onFail).toHaveBeenCalledOnce()
+  expect(onFail.mock.calls).toEqual([['failed']])
   expect([...stored]).toEqual([
     [COPY_PREFIX + 1, 'earlier'],
     [STORAGE_KEY, DAMAGED],
@@ -102,6 +105,115 @@ test('a full storage calls the callback and keeps the new state', () => {
   const stop = startSaving(true, onFail)
   setTheme('dark')
   stop()
-  expect(onFail).toHaveBeenCalledOnce()
+  expect(onFail.mock.calls).toEqual([['failed']])
   expect(appState.value.settings.theme).toBe('dark')
+})
+
+describe('another window', () => {
+  const NEWER = '{"version":2,"classes":["precious"]}'
+  const theirs = JSON.stringify({ ...defaultState, settings: { theme: 'dark' }, other: 1 })
+  const report = vi.fn()
+  let stop: () => void
+
+  beforeEach(() => {
+    report.mockClear()
+    stored.set(STORAGE_KEY, JSON.stringify(defaultState))
+    const loaded = loadState()
+    appState.value = loaded.state
+    stop = startSaving(loaded.canSave, report)
+  })
+  afterEach(() => stop())
+
+  test('its changes are taken over without saving again, and later changes keep them', () => {
+    stored.set(STORAGE_KEY, theirs)
+    storageEvent()
+    expect(appState.value).toEqual(JSON.parse(theirs))
+    expect(setItem).not.toHaveBeenCalled()
+    addClass('Lớp 7B')
+    expect(JSON.parse(stored.get(STORAGE_KEY)!)).toMatchObject({ settings: { theme: 'dark' }, other: 1 })
+    expect(report).not.toHaveBeenCalled()
+  })
+
+  test('its changes win when this window has not noticed them yet', () => {
+    stored.set(STORAGE_KEY, theirs)
+    addClass('Lớp 7B')
+    expect(stored.get(STORAGE_KEY)).toBe(theirs)
+    expect(appState.value).toEqual(JSON.parse(theirs))
+    expect(report.mock.calls).toEqual([['outdated']])
+    addClass('Lớp 7B')
+    expect(JSON.parse(stored.get(STORAGE_KEY)!).classes).toHaveLength(2)
+    expect(report).toHaveBeenCalledOnce()
+  })
+
+  test.each([
+    ['noticed', true],
+    ['not noticed yet', false],
+  ])('data in an unknown format is never overwritten (%s)', (_, noticed) => {
+    stored.set(STORAGE_KEY, NEWER)
+    if (noticed) storageEvent()
+    addClass('Lớp 7B')
+    addClass('Lớp 8C')
+    expect(stored.get(STORAGE_KEY)).toBe(NEWER)
+    expect(new Set(report.mock.calls.flat())).toEqual(new Set(['foreign']))
+    expect(report).toHaveBeenCalledTimes(noticed ? 3 : 2)
+  })
+
+  test('the active class stays, unless it was deleted', () => {
+    const two = parseState(theirs)!
+    two.classes = [...two.classes, { id: 'B', name: 'Lớp 7B', students: [] }]
+    stored.set(STORAGE_KEY, JSON.stringify({ ...two, activeClassId: 'B' }))
+    storageEvent()
+    expect(appState.value).toEqual({ ...two, activeClassId: 'sample' })
+    expect(report).not.toHaveBeenCalled()
+    stored.set(STORAGE_KEY, JSON.stringify({ ...two, classes: two.classes.slice(1), activeClassId: 'B' }))
+    storageEvent()
+    expect(appState.value.activeClassId).toBe('B')
+    expect(report.mock.calls).toEqual([['deleted']])
+  })
+
+  test.each([
+    ['noticed', true],
+    ['not noticed yet', false],
+  ])('its data replaces a change that could not be saved, and that is reported (%s)', (_, noticed) => {
+    setItem.mockImplementation(throwFull)
+    addClass('Lớp 7B')
+    expect(savedState.value).toEqual(defaultState)
+    setItem.mockImplementation((key, value) => void stored.set(key, value))
+    stored.set(STORAGE_KEY, theirs)
+    if (noticed) storageEvent()
+    else addClass('Lớp 8C')
+    expect(appState.value).toEqual(JSON.parse(theirs))
+    expect(report.mock.calls).toEqual([['failed'], ['lost']])
+    // Once. After a change that is saved, following is silent again.
+    addClass('Lớp 9D')
+    stored.set(STORAGE_KEY, theirs)
+    storageEvent()
+    expect(report.mock.calls.slice(2)).toEqual([['deleted']])
+  })
+
+  test('a change saved after a failure is not lost', () => {
+    setItem.mockImplementationOnce(throwFull)
+    setTheme('dark')
+    setTheme('light')
+    stored.set(STORAGE_KEY, theirs)
+    storageEvent()
+    expect(report.mock.calls).toEqual([['failed']])
+  })
+
+  test('cleared storage is no conflict', () => {
+    stored.clear()
+    storageEvent()
+    addClass('Lớp 7B')
+    expect(JSON.parse(stored.get(STORAGE_KEY)!).classes).toHaveLength(2)
+    expect(report).not.toHaveBeenCalled()
+  })
+})
+
+test('the latest copy is found among other keys', () => {
+  vi.stubGlobal('localStorage', { [STORAGE_KEY]: '', other: '' })
+  expect(latestCopy()).toBeNull()
+  vi.stubGlobal('localStorage', { [COPY_PREFIX + NOW]: '', [COPY_PREFIX + 5]: '', other: '' })
+  expect(latestCopy()).toEqual(new Date(NOW))
+  vi.stubGlobal('localStorage', undefined)
+  expect(latestCopy()).toBeNull()
 })

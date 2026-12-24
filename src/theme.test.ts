@@ -8,6 +8,9 @@ const TEXT_PAIRS = [
   ['text', 'page'],
   ['text', 'surface'],
   ['text-soft', 'page'],
+  ['text-soft', 'surface'],
+  ['danger', 'page'],
+  ['danger', 'surface'],
   ['on-accent', 'accent'],
   ['on-selected', 'selected'],
   ['on-note', 'note'],
@@ -46,6 +49,7 @@ describe.each([
 // Rules with a background that never holds text.
 const WITHOUT_TEXT = [
   '.backdrop',
+  '.dialog::backdrop',
   '.switch-track::before',
   "[aria-checked='true'] .switch-track",
   "[aria-checked='true'] .switch-track::before",

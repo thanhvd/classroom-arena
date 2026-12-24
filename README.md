@@ -22,9 +22,13 @@ Needs Node.js 24 or later.
 | File | Purpose |
 |---|---|
 | `src/state.ts` | The stored state, its defaults and checks, and the functions that change it |
-| `src/storage.ts` | Reading and saving on the device, and the copy of unreadable data |
+| `src/storage.ts` | Reading and saving on the device, the copy of unreadable data, and following other windows |
+| `src/roster.ts` | Names: cleaning, short form, matching with the old list, reading pasted text and files |
+| `src/ClassTab.tsx` | Class settings: classes, name list, attendance |
+| `src/Dialog.tsx` | Questions and short forms that need an answer |
+| `src/sample.ts` | The 35 invented sample names |
 | `src/messages.tsx` | `showMessage()` and the message area |
-| `src/Drawer.tsx` | Settings drawer |
+| `src/Drawer.tsx` | Settings drawer, its tabs and the display settings |
 | `src/Lobby.tsx` | Lobby |
 | `src/shortcuts.ts` | Single-key shortcuts that do not disturb typing |
 | `src/styles.css` | Styles; all colors are variables at the top |

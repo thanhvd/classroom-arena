@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { PRODUCT_NAME } from '../src/product'
-import { drawer, fillStorage, lobby, message, refuseFullscreen } from './helpers'
+import {
+  classTab, drawer, fillStorage, lobby, message, openDisplaySettings, refuseFullscreen,
+} from './helpers'
 
 test('opens on the lobby with name and controls', async ({ page }) => {
   await page.goto('/')
@@ -36,6 +38,8 @@ for (const [width, pause] of [[320, 350], [1024, 350], [1920, 80]] as const) {
       const context = await browser.newContext({ viewport: { width, height: 800 }, hasTouch: true })
       const page = await context.newPage()
       await page.goto('/')
+      await openDisplaySettings(page) // so that this tab opens again
+      await drawer(page).close.click()
       const box = (await lobby(page).settings.boundingBox())!
       const [x, y] = [box.x + box.width - 10, box.y + 6]
       for (const clickCount of [1, 2]) {
@@ -62,7 +66,7 @@ for (const [width, pause] of [[320, 350], [1024, 350], [1920, 80]] as const) {
 
 test('the page behind the drawer is blocked', async ({ page }) => {
   await page.goto('/')
-  await lobby(page).settings.click()
+  await openDisplaySettings(page)
   await expect(page.locator('main')).toHaveAttribute('inert')
   const visited = new Set<string>()
   for (const key of ['Tab', 'Shift+Tab']) {
@@ -88,12 +92,13 @@ test('Esc closes the drawer and returns focus', async ({ page }) => {
 })
 
 test('a click on the backdrop closes the drawer and does not reach the page', async ({ page }) => {
-  // At this width the theme control is on the left, under the backdrop and not under the drawer.
-  await page.setViewportSize({ width: 560, height: 700 })
+  // At this width the theme control is under the backdrop and not under the drawer.
+  await page.setViewportSize({ width: 760, height: 700 })
   await page.goto('/')
   const box = (await lobby(page).theme.boundingBox())!
-  expect(box.x + box.width).toBeLessThan(100)
   await lobby(page).settings.click()
+  await expect.poll(async () => (await drawer(page).root.boundingBox())!.x).toBe(760 - 448) // has stopped
+  expect(box.x + box.width).toBeLessThan(760 - 448)
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
   await expect(drawer(page).root).toHaveCount(0)
   await expect(lobby(page).settings).toBeFocused()
@@ -111,7 +116,7 @@ test('the close button closes the drawer and returns focus', async ({ page }) =>
 test('a message shows above the open drawer and is announced without moving focus', async ({ page }) => {
   await refuseFullscreen(page)
   await page.goto('/')
-  await lobby(page).settings.click()
+  await openDisplaySettings(page)
   // Exists before the message does, is polite, and lies outside everything inert or modal.
   const area = page.getByRole('status')
   await expect(area).toBeAttached()
@@ -156,7 +161,7 @@ test('at 320 px every control lies inside the viewport and has a name', async ({
   await page.setViewportSize({ width: 320, height: 640 })
   await page.goto('/')
   const check = async (scope: string, count: number) => {
-    const controls = page.locator(scope).locator('button, input, select, textarea, a[href], [tabindex]')
+    const controls = page.locator(scope).locator('button, input:not([hidden]), select, textarea, a[href], [tabindex]')
     await expect(controls).toHaveCount(count)
     for (const control of await controls.all()) {
       await expect(control).toHaveAccessibleName(/\S/)
@@ -174,16 +179,19 @@ test('at 320 px every control lies inside the viewport and has a name', async ({
     )
     expect(Math.max(...widths)).toBeLessThanOrEqual(320)
   }
-  await check('main', 3)
+  await check('main', 4)
   await lobby(page).settings.click()
-  await check('[role=dialog]', 4)
+  // Close, 2 tabs, class selector and 3 buttons, name list and 3 buttons, 35 students, everyone present.
+  await check('[role=dialog]', 47)
+  await drawer(page).displayTab.click()
+  await check('[role=dialog]', 6)
 })
 
 test('at 320 px with 200% text the drawer options and the switch stay visible', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.goto('/')
   await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
-  await lobby(page).settings.click()
+  await openDisplaySettings(page)
   await expect.poll(async () => (await drawer(page).root.boundingBox())!.x).toBe(0)
   const cut = await drawer(page).root.evaluate((root) => {
     const sideways = [root, ...root.querySelectorAll('*')]
@@ -204,7 +212,7 @@ test('at 320 px with 200% text the drawer options and the switch stay visible', 
 test('with forced colors the fullscreen switch looks different on and off', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' })
   await page.goto('/')
-  await lobby(page).settings.click()
+  await openDisplaySettings(page)
   const track = drawer(page).root.locator('.switch-track')
   const off = await track.screenshot({ animations: 'disabled' })
   await drawer(page).fullscreen.evaluate((element) => element.setAttribute('aria-checked', 'true'))
@@ -254,4 +262,39 @@ test('zoom keys and Ctrl with the wheel are left to the browser', async ({ page 
     ].some((event) => !document.body.dispatchEvent(event)),
   )
   expect(blocked).toBe(false)
+})
+
+test('the drawer opens on the last tab of this visit, and on the class tab after a reload', async ({ page }) => {
+  await page.goto('/')
+  await lobby(page).settings.click()
+  const { classTab: first, displayTab, light, close } = drawer(page)
+  await expect(first).toHaveAttribute('aria-selected', 'true')
+  await expect(classTab(page).names).toBeVisible()
+  await displayTab.click()
+  await expect(displayTab).toHaveAttribute('aria-selected', 'true')
+  await expect(first).toHaveAttribute('aria-selected', 'false')
+  await close.click()
+  await lobby(page).settings.click()
+  await expect(light).toBeVisible()
+  await expect(classTab(page).names).toHaveCount(0)
+  await page.reload()
+  await lobby(page).settings.click()
+  await expect(classTab(page).names).toBeVisible()
+})
+
+test('arrow keys select the neighboring tab', async ({ page }) => {
+  await page.goto('/')
+  await lobby(page).settings.click()
+  const { root, classTab: first, displayTab } = drawer(page)
+  await page.keyboard.press('Tab')
+  await expect(first).toBeFocused()
+  for (const [key, tab] of [['ArrowRight', displayTab], ['ArrowRight', first], ['ArrowLeft', displayTab]] as const) {
+    await page.keyboard.press(key)
+    await expect(tab).toBeFocused()
+    await expect(tab).toHaveAttribute('aria-selected', 'true')
+  }
+  await expect(root.getByRole('tabpanel', { name: 'Hiển thị' })).toBeVisible()
+  // Only the selected tab is a stop, so the next stop is the content.
+  await page.keyboard.press('Tab')
+  await expect(drawer(page).light).toBeFocused()
 })

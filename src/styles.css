@@ -16,6 +16,7 @@
   --board: #1d4a39;
   --on-board: #f3f5ea;
   --board-frame: #b98a4a;
+  --danger: #a3271c;
   --message: #1d2b25;
   --on-message: #ffffff;
   --focus: #b3470b;
@@ -40,6 +41,7 @@
   --board: #14362a;
   --on-board: #f3f5ea;
   --board-frame: #7d5f35;
+  --danger: #ffb3a6;
   --message: #f3f5ea;
   --on-message: #1d2b25;
   --focus: #ffb86b;
@@ -67,8 +69,10 @@ body {
 
 h1,
 h2,
+h3,
 p {
   margin: 0;
+  overflow-wrap: anywhere; /* class and student names can be one long word */
 }
 
 h1 {
@@ -78,6 +82,10 @@ h1 {
 
 h2 {
   font-size: 1.25rem;
+}
+
+h3 {
+  font-size: 1rem;
 }
 
 .soft {
@@ -135,6 +143,38 @@ h2 {
   color: var(--on-accent);
 }
 
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.field {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+textarea.field {
+  display: block;
+  resize: vertical;
+}
+
+.field[aria-invalid='true'] {
+  border: 2px solid var(--danger);
+}
+
+.error {
+  min-height: 1.5rem;
+  color: var(--danger);
+  font-weight: 600;
+}
+
 .icon {
   width: 1.25rem;
   height: 1.25rem;
@@ -150,6 +190,7 @@ h2 {
 
 .lobby {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   max-width: 75rem;
   margin: 0 auto;
@@ -167,10 +208,28 @@ h2 {
 .toolbar {
   display: flex;
   flex-wrap: wrap;
+  min-width: 0;
   gap: 0.5rem;
 }
 
-.privacy {
+.toolbar .class-select {
+  width: 12rem;
+  max-width: 100%;
+  font-weight: 600;
+}
+
+@media (max-width: 30rem) {
+  .toolbar .class-select {
+    width: 100%;
+  }
+}
+
+.class-select {
+  text-overflow: ellipsis;
+}
+
+.privacy,
+.note {
   padding: 0.75rem 1rem;
   border-left: 4px solid var(--on-note);
   background: var(--note);
@@ -226,8 +285,38 @@ h2 {
   border-bottom: 1px solid var(--line);
 }
 
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.tab {
+  flex: 1;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab[aria-selected='true'] {
+  border-color: var(--on-selected);
+  background: var(--selected);
+  color: var(--on-selected);
+  text-decoration: underline 3px; /* also visible with forced colors */
+  text-underline-offset: 0.375rem;
+}
+
 .drawer-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   align-content: start;
   flex: 1;
@@ -329,6 +418,61 @@ h2 {
 [aria-checked='true'] .switch-track::before {
   margin-left: auto;
   background: var(--on-accent);
+}
+
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip {
+  max-width: 100%;
+  padding: 0.25rem 0.75rem;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.chip[aria-pressed='true'] {
+  text-decoration: line-through 2px;
+}
+
+/* Dialogs */
+
+.dialog {
+  width: min(28rem, 100% - 2rem);
+  padding: 1.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.dialog::backdrop {
+  background: var(--backdrop);
+}
+
+.dialog form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.dialog .buttons {
+  justify-content: flex-end;
+}
+
+.removed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
 }
 
 /* Messages */

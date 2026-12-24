@@ -1,4 +1,4 @@
-import { effect } from '@preact/signals'
+import { effect, signal } from '@preact/signals'
 import { appState, defaultState, parseState, type AppState } from './state'
 
 export const STORAGE_KEY = 'classroom-picker:v1'
@@ -11,12 +11,27 @@ export const COPY_PREFIX = 'classroom-picker:unreadable:'
  */
 export type LoadProblem = 'copied' | 'not-copied' | 'denied'
 
+/**
+ * - `failed`: the change is not saved, but in effect until the page is closed.
+ * - `outdated`: another window had saved first; its data replaced the change.
+ * - `foreign`: another window saved data that this one cannot read, so this one saves no more.
+ * - `lost`: another window has saved while this one had changes that could not be saved.
+ * - `deleted`: another window has deleted the class that is active here.
+ */
+export type SaveProblem = 'failed' | 'outdated' | 'foreign' | 'lost' | 'deleted'
+
 export interface LoadResult {
   state: AppState
   /** False when saving would fail or would destroy data that has no copy. */
   canSave: boolean
   problem?: LoadProblem
 }
+
+/** The stored text as this window last read or wrote it. */
+let known: string | null = null
+
+/** The state that is in the storage, as far as this window knows. */
+export const stored = signal(defaultState)
 
 export function loadState(): LoadResult {
   let text: string | null
@@ -25,6 +40,7 @@ export function loadState(): LoadResult {
   } catch {
     return { state: defaultState, canSave: false, problem: 'denied' }
   }
+  known = text
   if (text === null) return { state: defaultState, canSave: true }
 
   const state = parseState(text)
@@ -45,18 +61,72 @@ function moveToCopy(text: string) {
   localStorage.removeItem(STORAGE_KEY)
 }
 
-/** Saves every later change of the state. The current state is not written. */
-export function startSaving(canSave: boolean, onFail: () => void) {
-  let saved = appState.peek()
-  return effect(() => {
+/** When the latest copy of unreadable data was made; null when there is none. */
+export function latestCopy(): Date | null {
+  try {
+    const times = Object.keys(localStorage)
+      .filter((key) => key.startsWith(COPY_PREFIX))
+      .map((key) => Number(key.slice(COPY_PREFIX.length)))
+    return times.length > 0 ? new Date(Math.max(...times)) : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Saves every later change of the state and follows what other windows save. The current state is
+ * not written.
+ */
+export function startSaving(canSave: boolean, report: (problem: SaveProblem) => void) {
+  /** The state after the last change that was handled, saved or not. */
+  let handled = (stored.value = appState.peek())
+  let stopped: SaveProblem | undefined = canSave ? undefined : 'failed'
+
+  /** Takes over data that another window has saved, but not its choice of the active class. */
+  function follow(): SaveProblem | 'followed' | undefined {
+    const text = localStorage.getItem(STORAGE_KEY)
+    if (text === null || text === known) return
+    known = text
+    const state = parseState(text)
+    if (!state) return (stopped = 'foreign')
+
+    const { activeClassId } = handled
+    const lost = handled !== stored.peek()
+    const kept = state.classes.some(({ id }) => id === activeClassId)
+    handled = kept ? { ...state, activeClassId } : state
+    stored.value = handled
+    appState.value = handled
+    return lost ? 'lost' : kept ? 'followed' : 'deleted'
+  }
+
+  const onStorage = () => {
+    const result = stopped ? undefined : follow()
+    if (result && result !== 'followed') report(result)
+  }
+  addEventListener('storage', onStorage)
+
+  const stopEffect = effect(() => {
     const state = appState.value
-    if (state === saved) return
-    saved = state
-    if (!canSave) return onFail()
+    if (state === handled) return
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+      // The event above can come late, for example in a background tab.
+      const result = stopped ? undefined : follow()
+      if (result === 'followed' || result === 'deleted') return report('outdated')
+      if (result === 'lost') return report(result)
+      handled = state
+      if (stopped) return report(stopped)
+      const text = JSON.stringify(state)
+      localStorage.setItem(STORAGE_KEY, text)
+      known = text
+      stored.value = state
     } catch {
-      onFail()
+      handled = state
+      report('failed')
     }
   })
+
+  return () => {
+    stopEffect()
+    removeEventListener('storage', onStorage)
+  }
 }

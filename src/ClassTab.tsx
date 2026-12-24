@@ -1,0 +1,402 @@
+import { effect, signal } from '@preact/signals'
+import { useRef, useState } from 'preact/hooks'
+import { Dialog } from './Dialog'
+import { showMessage } from './messages'
+import {
+  cleanName,
+  listNames,
+  lostLetters,
+  matchRoster,
+  MAX_FILE_BYTES,
+  parseFile,
+  parsePasted,
+  readTextFile,
+  type Reading,
+} from './roster'
+import { SAMPLE_NAMES } from './sample'
+import {
+  activeClass,
+  addClass,
+  appState,
+  clearAbsences,
+  deleteClass,
+  renameClass,
+  replaceRoster,
+  selectClass,
+  setAbsent,
+  type SchoolClass,
+} from './state'
+import { stored } from './storage'
+
+export function ClassTab() {
+  const current = activeClass()
+  return (
+    <>
+      <ClassGroup current={current} />
+      <RosterGroup key={current.id} current={current} />
+      <AttendanceGroup current={current} />
+    </>
+  )
+}
+
+export function ClassSelect() {
+  return (
+    <select
+      class="field class-select"
+      aria-label="Lớp đang chọn"
+      value={activeClass().id}
+      onChange={(event) => selectClass(event.currentTarget.value)}
+    >
+      {appState.value.classes.map(({ id, name }) => (
+        <option key={id} value={id}>
+          {name}
+        </option>
+      ))}
+    </select>
+  )
+}
+
+// Every action shows its message first and changes the state after it, so that a message about a
+// failed save, which comes at once, replaces it.
+
+function ClassGroup({ current }: { current: SchoolClass }) {
+  const [open, setOpen] = useState<'add' | 'rename' | 'delete' | null>(null)
+  const onClose = () => setOpen(null)
+  // A dialog stays with the class it was opened for, even if another window deletes that class.
+  const target = useRef(current)
+  if (!open) target.current = current
+  const { id } = target.current
+  const asked = appState.value.classes.find((one) => one.id === id)
+  const { name: askedName, students } = asked ?? target.current
+  const isGone = () => {
+    if (asked) return false
+    showMessage(`Lớp “${askedName}” đã bị xóa ở một cửa sổ khác. Không có gì thay đổi.`)
+    return true
+  }
+  return (
+    <section class="group stack" aria-labelledby="class-title">
+      <h3 id="class-title">Lớp</h3>
+      <ClassSelect />
+      <div class="buttons">
+        <button type="button" class="button" onClick={() => setOpen('add')}>
+          Thêm lớp
+        </button>
+        <button type="button" class="button" onClick={() => setOpen('rename')}>
+          Đổi tên lớp
+        </button>
+        <button
+          type="button"
+          class="button"
+          onClick={() => {
+            if (appState.value.classes.length > 1) setOpen('delete')
+            else showMessage('Đây là lớp duy nhất. Cần giữ lại ít nhất một lớp.')
+          }}
+        >
+          Xóa lớp
+        </button>
+      </div>
+      {open === 'add' && (
+        <NameDialog
+          title="Thêm lớp"
+          action="Tạo lớp"
+          onName={(name) => {
+            showMessage(`Đã tạo lớp “${name}”.`)
+            addClass(name)
+          }}
+          onClose={onClose}
+        />
+      )}
+      {open === 'rename' && (
+        <NameDialog
+          title="Đổi tên lớp"
+          action="Đổi tên"
+          name={askedName}
+          onName={(name) => {
+            if (isGone()) return
+            showMessage(`Đã đổi tên lớp thành “${name}”.`)
+            renameClass(id, name)
+          }}
+          onClose={onClose}
+        />
+      )}
+      {open === 'delete' && (
+        <Dialog
+          title={`Xóa lớp “${askedName}”?`}
+          action="Xóa lớp"
+          onAction={() => {
+            if (isGone()) return
+            showMessage(`Đã xóa lớp “${askedName}”.`)
+            deleteClass(id)
+          }}
+          onClose={onClose}
+        >
+          <p>
+            Lớp có {students.length} học sinh. Tên, điểm danh và lịch sử của các em sẽ mất và
+            không lấy lại được.
+          </p>
+        </Dialog>
+      )}
+    </section>
+  )
+}
+
+interface NameDialogProps {
+  title: string
+  action: string
+  name?: string
+  onName: (name: string) => void
+  onClose: () => void
+}
+
+function NameDialog({ title, action, name = '', onName, onClose }: NameDialogProps) {
+  const input = useRef<HTMLInputElement>(null)
+  const [missing, setMissing] = useState(false)
+  return (
+    <Dialog
+      title={title}
+      action={action}
+      onClose={onClose}
+      onAction={() => {
+        const entered = cleanName(input.current!.value)
+        if (entered) return onName(entered)
+        setMissing(true)
+        input.current!.focus()
+        return false
+      }}
+    >
+      <label class="stack">
+        Tên lớp
+        <input
+          class="field"
+          ref={input}
+          defaultValue={name}
+          autocomplete="off"
+          spellcheck={false}
+          aria-invalid={missing}
+          aria-describedby="name-error"
+          onFocus={(event) => event.currentTarget.select()}
+        />
+      </label>
+      <p class="error" id="name-error" role="alert">
+        {missing && 'Hãy nhập tên lớp.'}
+      </p>
+    </Dialog>
+  )
+}
+
+/** Edited but not saved name lists by class. They outlive the drawer, not the page. */
+const drafts = signal<Record<string, string | undefined>>({})
+
+function setDraft(classId: string, text?: string) {
+  drafts.value = { ...drafts.peek(), [classId]: text }
+}
+
+/** A new roster that waits for an answer, because applying it would lose something. */
+interface Pending extends Reading {
+  message: string
+  /** Whether it also replaces edits that are not saved. */
+  losesEdits: boolean
+}
+
+const rosterText = ({ students }: SchoolClass) => students.map(({ name }) => name).join('\n')
+
+// A new roster stays a draft until it is in the storage. If saving fails and another window's data
+// then replaces it, the names are still in the text field.
+effect(() => {
+  const saved = new Map(stored.value.classes.map((one) => [one.id, rosterText(one)]))
+  const open = Object.entries(drafts.peek()).filter(([id, text]) => text !== saved.get(id))
+  drafts.value = Object.fromEntries(open)
+})
+
+const MAX_LISTED = 5
+
+function ShortList({ items, unit }: { items: string[]; unit: string }) {
+  return (
+    <>
+      <ul class="removed">
+        {items.slice(0, MAX_LISTED).map((item, i) => (
+          <li key={i}>{item}</li>
+        ))}
+      </ul>
+      {items.length > MAX_LISTED && (
+        <p>
+          và {items.length - MAX_LISTED} {unit} khác.
+        </p>
+      )}
+    </>
+  )
+}
+
+function RosterGroup({ current }: { current: SchoolClass }) {
+  const { id, students } = current
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [pending, setPending] = useState<Pending | null>(null)
+  const savedText = rosterText(current)
+  const text = drafts.value[id] ?? savedText
+  const edited = text !== savedText
+
+  const apply = ({ names, message }: Pending) => {
+    showMessage(message)
+    setDraft(id, names.join('\n'))
+    replaceRoster(id, names)
+  }
+  const applyOrAsk = (next: Pending) => {
+    const { removed } = matchRoster(students, next.names)
+    if (next.losesEdits || next.skipped.length > 0 || removed.length > 0) setPending(next)
+    else apply(next)
+  }
+
+  const save = () => {
+    const reading = parsePasted(text)
+    const { length } = reading.names
+    if (length === 0) return showMessage('Danh sách trống. Hãy nhập ít nhất một tên.')
+    applyOrAsk({ ...reading, message: `Đã lưu ${length} học sinh.`, losesEdits: false })
+  }
+
+  const importFile = async (file: File) => {
+    if (file.size > MAX_FILE_BYTES) {
+      return showMessage('Tệp này lớn hơn 1 MB, quá lớn cho một danh sách lớp. Hãy chọn tệp khác.')
+    }
+    const content = await readTextFile(file)
+    if (activeClass(appState.peek()).id !== id) {
+      return showMessage(`Lớp “${current.name}” không còn được mở, nên tệp chưa được nhập.`)
+    }
+    const reading = content === null ? null : parseFile(content)
+    if (!reading || lostLetters(reading.names)) {
+      return showMessage(
+        'Không đọc được chữ trong tệp này. Trong Excel, hãy lưu tệp dưới dạng “CSV UTF-8” rồi nhập lại.',
+      )
+    }
+    const { length } = reading.names
+    if (length === 0) return showMessage('Không tìm thấy tên học sinh nào trong tệp này.')
+    applyOrAsk({ ...reading, message: `Đã nhập ${length} học sinh từ tệp.`, losesEdits: edited })
+  }
+
+  const removed = pending ? matchRoster(students, pending.names).removed : []
+  return (
+    <section class="group stack" aria-labelledby="roster-title">
+      <h3 id="roster-title">Học sinh ({students.length})</h3>
+      <p class="soft" id="roster-hint">
+        Mỗi dòng một tên; có thể dán từ Excel hoặc Word. Em nào còn tên trong danh sách thì giữ
+        nguyên lịch sử.
+      </p>
+      <textarea
+        class="field"
+        rows={8}
+        aria-labelledby="roster-title"
+        aria-describedby="roster-hint"
+        autocomplete="off"
+        spellcheck={false}
+        value={text}
+        onInput={({ currentTarget: { value } }) =>
+          setDraft(id, value === savedText ? undefined : value)
+        }
+      />
+      {edited && <p class="soft">Danh sách có thay đổi chưa lưu.</p>}
+      <div class="buttons">
+        <button type="button" class="button primary" onClick={save}>
+          Lưu danh sách
+        </button>
+        <button type="button" class="button" onClick={() => fileInput.current!.click()}>
+          Nhập từ tệp
+        </button>
+        <button
+          type="button"
+          class="button"
+          onClick={() => {
+            const message = `Đã nạp ${SAMPLE_NAMES.length} tên mẫu.`
+            applyOrAsk({ names: SAMPLE_NAMES, skipped: [], message, losesEdits: edited })
+          }}
+        >
+          Dùng {SAMPLE_NAMES.length} tên mẫu
+        </button>
+        <input
+          type="file"
+          hidden
+          accept=".csv,.txt,.tsv"
+          ref={fileInput}
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0]
+            if (file) void importFile(file)
+            event.currentTarget.value = '' // so that the same file can be chosen again
+          }}
+        />
+      </div>
+      {pending && (
+        <Dialog
+          title={`Thay danh sách của lớp “${current.name}”?`}
+          action="Thay danh sách"
+          onAction={() => apply(pending)}
+          onClose={() => setPending(null)}
+        >
+          {removed.length > 0 && (
+            <>
+              <p>
+                {removed.length} học sinh không có trong danh sách mới. Các em sẽ bị xóa khỏi lớp cùng
+                với lịch sử, và không lấy lại được:
+              </p>
+              <ShortList
+                items={removed.map(({ number, student }) => `${number}. ${student.name}`)}
+                unit="em"
+              />
+            </>
+          )}
+          {pending.skipped.length > 0 && (
+            <>
+              <p>
+                {pending.skipped.length} dòng sẽ bị bỏ qua, vì không có tên hoặc không có số thứ tự.
+                Nếu trong đó có học sinh, hãy hủy và bổ sung:
+              </p>
+              <ShortList items={pending.skipped} unit="dòng" />
+            </>
+          )}
+          {pending.losesEdits && (
+            <p>Phần đang sửa trong khung danh sách chưa được lưu và sẽ mất.</p>
+          )}
+        </Dialog>
+      )}
+    </section>
+  )
+}
+
+function AttendanceGroup({ current }: { current: SchoolClass }) {
+  const { id, students } = current
+  const shown = listNames(students.map(({ name }) => name))
+  const absent = students.filter((student) => student.absent).length
+  return (
+    <section class="group stack" aria-labelledby="attendance-title">
+      <h3 id="attendance-title">
+        Điểm danh (vắng {absent}/{students.length})
+      </h3>
+      {students.length === 0 ? (
+        <p class="soft">Lớp chưa có học sinh. Hãy nhập danh sách ở trên.</p>
+      ) : (
+        <>
+          <p class="soft">
+            Bấm vào tên em vắng mặt. Dấu vắng được giữ cho đến khi thầy cô bỏ, và không ảnh hưởng đến
+            lịch sử của em.
+          </p>
+          <div class="chips" role="group" aria-label="Học sinh vắng">
+            {students.map((student, i) => (
+              <button
+                type="button"
+                class="button chip"
+                key={student.id}
+                title={student.name}
+                aria-pressed={student.absent}
+                onClick={() => setAbsent(id, student.id, !student.absent)}
+              >
+                {i + 1}. {shown[i]}
+              </button>
+            ))}
+          </div>
+          <div class="buttons">
+            <button type="button" class="button" onClick={() => clearAbsences(id)}>
+              Tất cả có mặt
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}

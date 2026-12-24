@@ -1,18 +1,22 @@
-import { expect, test } from '@playwright/test'
-import { COPY_PREFIX } from '../src/storage'
-import { copies, drawer, fillStorage, lobby, message, openWithSaved, saved } from './helpers'
+import { expect, test, type Page } from '@playwright/test'
+import { COPY_PREFIX, STORAGE_KEY } from '../src/storage'
+import { defaultState } from '../src/state'
+import {
+  classTab, copies, dialog, drawer, fillStorage, lobby, lobbyClass, message, openClasses, openDisplaySettings,
+  openWithSaved, saved, withClasses,
+} from './helpers'
 
 const DAMAGED = '{"version":1,"settings":'
 
 test('the first run uses the defaults and writes nothing before a change', async ({ page }) => {
   await page.goto('/')
-  await lobby(page).settings.click()
+  await openDisplaySettings(page)
   await drawer(page).light.click() // already selected, so not a change
   await page.keyboard.press('Escape')
   expect(await page.evaluate(() => localStorage.length)).toBe(0)
   await expect(message(page)).toHaveCount(0)
   await lobby(page).theme.click()
-  expect(await saved(page)).toEqual({ version: 1, settings: { theme: 'dark' } })
+  expect(await saved(page)).toEqual({ ...defaultState, settings: { theme: 'dark' } })
 })
 
 test('one value that is not allowed gets its default, the others are kept', async ({ page }) => {
@@ -20,12 +24,14 @@ test('one value that is not allowed gets its default, the others are kept', asyn
   await expect(lobby(page).theme).toHaveAttribute('aria-pressed', 'false')
   await expect(message(page)).toHaveCount(0)
   await lobby(page).theme.click()
-  expect(await saved(page)).toEqual({ version: 1, settings: { theme: 'dark', other: 5 } })
+  expect(await saved(page)).toEqual({ ...defaultState, settings: { theme: 'dark', other: 5 } })
 })
 
 for (const [name, text] of [
   ['damaged data', DAMAGED],
   ['data from a newer version', '{"version":2,"settings":{"theme":"dark"}}'],
+  ['classes that are not a list', '{"version":1,"settings":{"theme":"dark"},"classes":{"a":1}}'],
+  ['a student without a name', withClasses({ 'Lớp 6A': [{ name: null }] })],
 ] as const) {
   test(`${name}: defaults, a copy and a message`, async ({ page }) => {
     await openWithSaved(page, text)
@@ -96,19 +102,135 @@ test('full storage: the change takes effect and a message says it was not saved'
   expect(await saved(page)).toBeNull()
 })
 
+test('the drawer tells about a copy after its message is gone, also after a reload', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 25, 14, 30) })
+  await openWithSaved(page, DAMAGED)
+  await expect(message(page)).toBeVisible({ timeout: 10_000 })
+  await page.clock.runFor(9000)
+  await expect(message(page)).toHaveCount(0)
+  for (const reload of [false, true]) {
+    if (reload) await page.reload()
+    await lobby(page).settings.click()
+    for (const tab of [drawer(page).displayTab, drawer(page).classTab]) {
+      await tab.click()
+      await expect(drawer(page).root.getByText('bản sao của dữ liệu cũ')).toContainText(/14:3\d.*25\/12/)
+    }
+  }
+})
+
+test('without a copy the drawer says nothing about copies', async ({ page }) => {
+  await page.goto('/')
+  await lobby(page).settings.click()
+  await expect(classTab(page).names).toBeVisible()
+  await expect(drawer(page).root).not.toContainText('bản sao')
+})
+
+test('windows follow each other, and a later change keeps both', async ({ page, context }) => {
+  await openClasses(page, { 'Lớp 6A': ['Lê An'] })
+  const other = await context.newPage()
+  await other.goto('/')
+  await lobby(other).settings.click()
+  await classTab(other).add.click()
+  await dialog(other).name.fill('Lớp 7B')
+  await dialog(other).confirm.click()
+
+  await expect(classTab(page).select).toContainText('Lớp 7B')
+  await expect(classTab(page).select).toHaveValue('Lớp 6A') // each window keeps its own active class
+  await classTab(page).rename.click()
+  await dialog(page).name.fill('Lớp 9C')
+  await dialog(page).confirm.click()
+  await expect(lobbyClass(other).locator('option')).toHaveText(['Lớp 9C', 'Lớp 7B'])
+  expect((await saved(page)).classes.map(({ name }: { name: string }) => name)).toEqual(['Lớp 9C', 'Lớp 7B'])
+})
+
+// Node's own; its types are not installed.
+declare const Buffer: any
+
+/** Stores text without the event that other windows normally get. */
+const saveUnnoticed = (page: Page, text: string) =>
+  page.evaluate(([key, value]) => localStorage.setItem(key!, value!), [STORAGE_KEY, text])
+
+test('a window that is out of date does not overwrite, and says so', async ({ page }) => {
+  await openClasses(page, { 'Lớp 6A': ['Lê An'] })
+  await classTab(page).names.fill('Lê An\nVũ Chi')
+  const theirs = withClasses({ 'Lớp 6A': ['Lê An'], 'Lớp 7B': ['Đỗ Dung'] })
+  await saveUnnoticed(page, theirs)
+  await classTab(page).save.click()
+  await expect(message(page)).toContainText('hãy làm lại')
+  await expect(classTab(page).select.locator('option')).toHaveText(['Lớp 6A', 'Lớp 7B'])
+  expect(await saved(page)).toEqual(JSON.parse(theirs))
+  // The typed list is still there and can be saved now.
+  await expect(classTab(page).names).toHaveValue('Lê An\nVũ Chi')
+  await classTab(page).save.click()
+  await expect(message(page)).toContainText('Đã lưu 2 học sinh')
+  const { classes } = await saved(page)
+  expect(classes).toHaveLength(2)
+  expect(classes[0].students).toHaveLength(2)
+})
+
+test('an imported list stays in the field when another window has saved first', async ({ page }) => {
+  await openClasses(page, { 'Lớp 6A': [] })
+  await saveUnnoticed(page, withClasses({ 'Lớp 6A': [], 'Lớp 7B': [] }))
+  await classTab(page).fileInput.setInputFiles({ name: 'lop.txt', mimeType: 'text/plain', buffer: Buffer.from('Lê An\nVũ Chi') })
+  await expect(message(page)).toContainText('hãy làm lại')
+  await expect(classTab(page).students).toHaveCount(0)
+  await expect(classTab(page).names).toHaveValue('Lê An\nVũ Chi')
+  await expect(drawer(page).root).toContainText('thay đổi chưa lưu')
+})
+
+test('names that could not be saved stay in the field when another window saves', async ({ page, context }) => {
+  await openClasses(page, { 'Lớp 6A': [] })
+  const other = await context.newPage()
+  await other.goto('/')
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError')
+    }
+  })
+  await classTab(page).names.fill('Lê An\nVũ Chi')
+  await classTab(page).save.click()
+  await expect(message(page)).toContainText('Không lưu được')
+  await expect(classTab(page).students).toHaveCount(2)
+
+  await lobby(other).theme.click()
+  await expect(message(page)).toContainText('chưa lưu được ở trang này đã mất')
+  await expect(classTab(page).students).toHaveCount(0)
+  await expect(classTab(page).names).toHaveValue('Lê An\nVũ Chi')
+  await expect(drawer(page).root).toContainText('thay đổi chưa lưu')
+})
+
+test('data of a newer version in another window is left alone', async ({ page, context }) => {
+  const NEWER = '{"version":2,"classes":["precious"]}'
+  await openClasses(page, { 'Lớp 6A': ['Lê An'] })
+  const other = await context.newPage()
+  await other.goto('/')
+  await saveUnnoticed(other, NEWER) // the first window gets the event
+  await expect(message(page)).toContainText('hãy tải lại trang')
+  await classTab(page).students.first().click()
+  await expect(message(page)).toContainText('hãy tải lại trang')
+  await lobby(other).theme.click() // this one did not
+  await expect(message(other)).toContainText('hãy tải lại trang')
+  expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe(NEWER)
+})
+
 test('every request goes to the app itself and carries no stored data', async ({ page, baseURL }) => {
   const requests: string[] = []
   const errors: string[] = []
   page.on('request', (request) => requests.push(`${request.url()} ${request.postData() ?? ''}`))
   page.on('websocket', (socket) => requests.push(socket.url()))
-  page.on('console', (entry) => entry.type() === 'error' && errors.push(entry.text()))
+  page.on('console', (entry) => errors.push(entry.text())) // nothing at all, so no names either
   page.on('pageerror', (error) => errors.push(error.message))
 
   await page.goto('/')
   await lobby(page).theme.click()
-  await lobby(page).settings.click()
+  await openDisplaySettings(page)
   await drawer(page).light.click()
   await drawer(page).dark.click()
+  await drawer(page).classTab.click()
+  await classTab(page).names.fill('Zyxw Vuts')
+  await classTab(page).save.click()
+  await dialog(page).confirm.click()
+  await expect(classTab(page).students).toHaveText(['1. Zyxw Vuts'])
   await page.reload()
   await expect(lobby(page).theme).toHaveAttribute('aria-pressed', 'true')
   await page.waitForLoadState('networkidle')
@@ -116,7 +238,7 @@ test('every request goes to the app itself and carries no stored data', async ({
   expect(requests.length).toBeGreaterThan(4)
   for (const request of requests) {
     expect(new URL(request.split(' ')[0]!).origin).toBe(baseURL)
-    expect(request).not.toMatch(/dark|light|version/)
+    expect(request).not.toMatch(/dark|light|version|Zyxw/)
   }
   expect(errors).toEqual([])
 })

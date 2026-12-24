@@ -1,8 +1,12 @@
 import { signal } from '@preact/signals'
 import { useLayoutEffect, useRef } from 'preact/hooks'
+import { ClassTab } from './ClassTab'
+import { dialogOpen } from './Dialog'
+import { useDropRestOfDoubleClick } from './doubleClick'
 import { fullscreenSupported, isFullscreen, toggleFullscreen } from './fullscreen'
 import { CloseIcon } from './icons'
 import { appState, setTheme, type Theme } from './state'
+import { latestCopy } from './storage'
 
 /** The control that opened the drawer and gets the focus back; null while the drawer is closed. */
 export const drawerOpener = signal<HTMLElement | null>(null)
@@ -20,32 +24,34 @@ const THEME_OPTIONS: [Theme, string][] = [
   ['dark', 'Tối'],
 ]
 
+const TABS = [
+  ['Lớp học', ClassTab],
+  ['Hiển thị', DisplayTab],
+] as const
+
+/** Index in TABS; remembered until the page is closed. */
+const openTab = signal(0)
+
+const COPY_TIME = new Intl.DateTimeFormat('vi', { dateStyle: 'short', timeStyle: 'short' })
+
 export function Drawer() {
   const closeButton = useRef<HTMLButtonElement>(null)
-  const pressed = useRef(false)
-
-  // The second half of a double click on the settings control lands on whatever has just opened
-  // under the pointer. Such a click is dropped; the first new press is the teacher's own.
-  const dropRestOfDoubleClick = (event: MouseEvent) => {
-    if (event.detail > 1 && !pressed.current) {
-      event.preventDefault()
-      event.stopPropagation()
-    } else {
-      pressed.current = true
-    }
-  }
+  const guard = useDropRestOfDoubleClick()
+  const copy = latestCopy()
+  const Content = TABS[openTab.value]![1]
 
   useLayoutEffect(() => {
     closeButton.current?.focus()
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeDrawer()
+      // While composing Vietnamese letters, Esc belongs to the input method.
+      if (event.key === 'Escape' && !event.isComposing && !dialogOpen()) closeDrawer()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
   return (
-    <div onMouseDownCapture={dropRestOfDoubleClick} onClickCapture={dropRestOfDoubleClick}>
+    <div {...guard}>
       <div class="backdrop" onClick={closeDrawer} />
       {/* No aria-modal: the page behind is inert already, and aria-modal would also hide the
           message area from some screen readers. */}
@@ -63,37 +69,80 @@ export function Drawer() {
             <CloseIcon />
           </button>
         </header>
-        <div class="drawer-body">
-          <fieldset class="group">
-            <legend>Giao diện</legend>
-            <div class="options">
-              {THEME_OPTIONS.map(([theme, label]) => (
-                <label class="option" key={theme}>
-                  <input
-                    type="radio"
-                    name="theme"
-                    checked={appState.value.settings.theme === theme}
-                    onChange={() => setTheme(theme)}
-                  />
-                  {label}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          {fullscreenSupported && (
-            <button
-              type="button"
-              class="group switch"
-              role="switch"
-              aria-checked={isFullscreen.value}
-              onClick={toggleFullscreen}
-            >
-              <span class="switch-label">Mở toàn màn hình (phím&nbsp;F)</span>
-              <span class="switch-track" />
-            </button>
+        <Tabs />
+        <div class="drawer-body" role="tabpanel" id="tab-panel" aria-labelledby={`tab-${openTab}`}>
+          {copy && (
+            <p class="note">
+              Trên máy này có bản sao của dữ liệu cũ mà ứng dụng không đọc được, tạo lúc{' '}
+              {COPY_TIME.format(copy)}. Bản sao sẽ mất nếu xóa dữ liệu của trình duyệt.
+            </p>
           )}
+          <Content />
         </div>
       </div>
     </div>
+  )
+}
+
+function Tabs() {
+  const onKeyDown = (event: KeyboardEvent) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
+    if (!step) return
+    openTab.value = (openTab.value + step + TABS.length) % TABS.length
+    document.getElementById(`tab-${openTab}`)!.focus()
+  }
+  return (
+    <div class="tabs" role="tablist" aria-label="Nhóm cài đặt" onKeyDown={onKeyDown}>
+      {TABS.map(([label], i) => (
+        <button
+          type="button"
+          class="tab"
+          role="tab"
+          key={label}
+          id={`tab-${i}`}
+          aria-controls="tab-panel"
+          aria-selected={openTab.value === i}
+          tabIndex={openTab.value === i ? 0 : -1}
+          onClick={() => (openTab.value = i)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function DisplayTab() {
+  return (
+    <>
+      <fieldset class="group">
+        <legend>Giao diện</legend>
+        <div class="options">
+          {THEME_OPTIONS.map(([theme, label]) => (
+            <label class="option" key={theme}>
+              <input
+                type="radio"
+                name="theme"
+                checked={appState.value.settings.theme === theme}
+                onChange={() => setTheme(theme)}
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {fullscreenSupported && (
+        <button
+          type="button"
+          class="group switch"
+          role="switch"
+          aria-checked={isFullscreen.value}
+          onClick={toggleFullscreen}
+        >
+          <span class="switch-label">Mở toàn màn hình (phím&nbsp;F)</span>
+          <span class="switch-track" />
+        </button>
+      )}
+    </>
   )
 }

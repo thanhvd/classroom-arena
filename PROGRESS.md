@@ -7,8 +7,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | # | Change | Status | Tests | Notes |
 |---|---|---|---|---|
 | 1 | add-app-foundation | **done** | 48 unit, 51 browser | Not checked: real screen reader, Firefox, Safari |
-| 2 | add-class-roster | building | | |
-| 3 | add-student-selection | waiting | | |
+| 2 | add-class-roster | **done** | 147 unit, 119 browser | Not checked: files saved by real Excel or school systems, real screen reader, Firefox, Safari |
+| 3 | add-student-selection | building | | |
 | 4 | add-game-stage-and-wheel | waiting | | |
 | 5 | add-question-bank | waiting | | |
 | 6 | add-perk-cards | waiting | | |
@@ -33,6 +33,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 2026-12-25 | Git: the orchestrator commits and pushes to `main` after each reviewed change. No deployment | Requested by the owner, who accepts that the repository is public |
 | 2026-12-25 | `reverse-engineering-docs/` stays out of git | Q-08: it holds screenshots of another author's product, and publishing cannot be undone |
 | 2026-12-25 | Review 1: items 1, 2, 3, 7, 8, 11 and three tests of item 10 are fixed. Item 9 (message covers the toolbar for 8 s at 400% zoom on a very low viewport) and item 12 (original's name in a planning document) are left | Small effect; the repository itself carries that name |
+| 2026-12-25 | Review 2: items 1 to 7, 9 and 11 and the wrong message in 10 are fixed. Left: item 8 (text typed while a file is being read) and small points of 10 | Item 8 was seen only with reading slowed down artificially |
+| 2026-12-25 | Each open window keeps its own active class (design D9 of add-class-roster) | A second window must not disturb a running turn (Q-06) |
 
 ## Carried over to later changes
 
@@ -42,6 +44,9 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | add-class-roster | A `classes` value of the wrong type counts as unreadable data, not as a missing value | Review 1, item 5 |
 | add-class-roster | The settings drawer shows that a copy of unreadable data exists, because the message disappears | Review 1, item 6 |
 | add-class-roster | Sample class on first run; remembered drawer tab | Approved map, adjusted in change 1 |
+| add-game-stage-and-wheel | Student color follows the roster position (design D2 of add-class-roster) | GAP-04 |
+| add-student-selection, add-game-stage-and-wheel | Name form per place: full name in the called list and result, short form available to games (design D3 of add-class-roster) | GAP-01 |
+| add-oral-assessment | The teacher can download and delete the copies of unreadable data, because they can hold names of minors | Build report 2 |
 | add-question-bank | Five sample questions on first run | Approved map, adjusted in change 1 |
 
 ## Loop for each change

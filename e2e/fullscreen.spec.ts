@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { drawer, inFullscreen, lobby, message, refuseFullscreen } from './helpers'
+import { drawer, inFullscreen, lobby, message, openDisplaySettings, refuseFullscreen } from './helpers'
 
 test('F enters and leaves fullscreen', async ({ page }) => {
   await page.goto('/')
@@ -32,7 +32,7 @@ test('both controls enter and leave fullscreen', async ({ page }) => {
   await lobby(page).fullscreen.click()
   await expect(lobby(page).fullscreen).toHaveAttribute('aria-pressed', 'true')
   expect(await inFullscreen(page)).toBe(true)
-  await lobby(page).settings.click()
+  await openDisplaySettings(page)
   await expect(drawer(page).fullscreen).toBeChecked()
   await drawer(page).fullscreen.click()
   await expect(drawer(page).fullscreen).not.toBeChecked()
@@ -42,7 +42,7 @@ test('both controls enter and leave fullscreen', async ({ page }) => {
 test('both controls follow when fullscreen is left by other means', async ({ page }) => {
   await page.goto('/')
   await lobby(page).fullscreen.click()
-  await lobby(page).settings.click()
+  await openDisplaySettings(page)
   await expect(drawer(page).fullscreen).toBeChecked()
   await page.evaluate(() => document.exitFullscreen())
   await expect(drawer(page).fullscreen).not.toBeChecked()
@@ -56,7 +56,7 @@ test('a refusal is reported and the app stays usable', async ({ page }) => {
   await lobby(page).fullscreen.click()
   await expect(message(page)).toContainText('không cho mở toàn màn hình')
   await expect(lobby(page).fullscreen).toHaveAttribute('aria-pressed', 'false')
-  await lobby(page).settings.click()
+  await openDisplaySettings(page)
   await expect(drawer(page).root).toBeVisible()
 })
 
@@ -66,7 +66,7 @@ test('without fullscreen support the controls are not shown', async ({ page }) =
     Reflect.deleteProperty(Element.prototype, 'requestFullscreen')
   })
   await page.goto('/')
-  await lobby(page).settings.click()
+  await openDisplaySettings(page)
   await expect(drawer(page).dark).toBeVisible()
   await expect(drawer(page).fullscreen).toHaveCount(0)
   await drawer(page).close.click()
@@ -88,7 +88,7 @@ for (const field of ['<input>', '<textarea></textarea>', '<div contenteditable><
 
 test('F still works while a theme option has focus', async ({ page }) => {
   await page.goto('/')
-  await lobby(page).settings.click()
+  await openDisplaySettings(page)
   await drawer(page).light.focus()
   await page.keyboard.press('f')
   await expect(drawer(page).fullscreen).toBeChecked()

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { drawer, lobby, saved } from './helpers'
+import { defaultState } from '../src/state'
+import { drawer, lobby, openDisplaySettings, saved } from './helpers'
 
 const LIGHT = 'rgb(244, 241, 232)'
 const DARK = 'rgb(15, 26, 22)'
@@ -22,7 +23,7 @@ test('the toolbar switches lobby and drawer to dark, also after a reload', async
   await lobby(page).theme.click()
   await expectPage(page, DARK)
   await expect(lobby(page).theme).toHaveAttribute('aria-pressed', 'true')
-  await lobby(page).settings.click()
+  await openDisplaySettings(page)
   await expect(drawer(page).root).toHaveCSS('background-color', DARK)
   await expect(drawer(page).dark).toBeChecked()
   await expect(drawer(page).light).not.toBeChecked()
@@ -30,13 +31,13 @@ test('the toolbar switches lobby and drawer to dark, also after a reload', async
   await page.reload()
   await expectPage(page, DARK)
   await expect(lobby(page).theme).toHaveAttribute('aria-pressed', 'true')
-  expect(await saved(page)).toEqual({ version: 1, settings: { theme: 'dark' } })
+  expect(await saved(page)).toEqual({ ...defaultState, settings: { theme: 'dark' } })
 })
 
 test('the drawer switches the whole app back to light', async ({ page }) => {
   await page.goto('/')
   await lobby(page).theme.click()
-  await lobby(page).settings.click()
+  await openDisplaySettings(page)
   await drawer(page).light.click()
   await expect(drawer(page).light).toBeChecked()
   await expect(drawer(page).dark).not.toBeChecked()

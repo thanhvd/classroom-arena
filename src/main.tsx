@@ -6,7 +6,7 @@ import { showMessage } from './messages'
 import { PRODUCT_NAME } from './product'
 import { addShortcut } from './shortcuts'
 import { appState } from './state'
-import { loadState, startSaving, type LoadProblem } from './storage'
+import { loadState, startSaving, type LoadProblem, type SaveProblem } from './storage'
 
 const LOAD_MESSAGES: Record<LoadProblem, string> = {
   copied:
@@ -16,11 +16,21 @@ const LOAD_MESSAGES: Record<LoadProblem, string> = {
   denied: 'Trình duyệt không cho lưu dữ liệu. Thay đổi sẽ mất khi đóng hoặc tải lại trang.',
 }
 
+const SAVE_MESSAGES: Record<SaveProblem, string> = {
+  failed:
+    'Không lưu được thay đổi. Thay đổi chỉ có hiệu lực đến khi đóng hoặc tải lại trang.',
+  outdated:
+    'Dữ liệu vừa được thay đổi ở một cửa sổ khác. Trang này đã cập nhật theo; hãy làm lại thay đổi vừa rồi.',
+  foreign:
+    'Một cửa sổ khác đã lưu dữ liệu mà trang này không đọc được. Trang này không lưu nữa; hãy tải lại trang.',
+  lost:
+    'Một cửa sổ khác vừa lưu dữ liệu mới. Những thay đổi chưa lưu được ở trang này đã mất; danh sách tên vừa nhập, nếu có, vẫn còn trong khung “Học sinh”.',
+  deleted: 'Lớp đang mở đã bị xóa ở một cửa sổ khác. Trang này chuyển sang một lớp còn lại.',
+}
+
 const loaded = loadState()
 appState.value = loaded.state
-startSaving(loaded.canSave, () =>
-  showMessage('Không lưu được thay đổi. Thay đổi chỉ có hiệu lực đến khi đóng hoặc tải lại trang.'),
-)
+startSaving(loaded.canSave, (problem) => showMessage(SAVE_MESSAGES[problem]))
 
 effect(() => {
   document.documentElement.dataset.theme = appState.value.settings.theme

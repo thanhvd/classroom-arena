@@ -1,3 +1,4 @@
+import { ClassSelect } from './ClassTab'
 import { openDrawer } from './Drawer'
 import { fullscreenSupported, isFullscreen, toggleFullscreen } from './fullscreen'
 import { FullscreenIcon, MoonIcon, SettingsIcon } from './icons'
@@ -14,6 +15,7 @@ export function Lobby() {
           <p class="soft">Chọn học sinh lên bảng bằng một trò chơi ngắn</p>
         </div>
         <div class="toolbar" role="group" aria-label="Công cụ">
+          <ClassSelect />
           <button
             type="button"
             class="button icon-button"
