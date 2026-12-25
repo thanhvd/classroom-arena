@@ -74,3 +74,11 @@ export const MarblesIcon = () => (
     <circle cx="7" cy="14" r="2.5" />
   </Icon>
 )
+
+export const DuckIcon = () => (
+  <Icon>
+    <path d="M3 11c2 1.5 5 1.8 7.5 1A4.5 4.5 0 1 1 18 10.5c1 3-1 7.5-6 7.5H9c-4 0-6-3-6-7z" />
+    <path d="M18.5 6.5L22 8l-3.5 1.5z" fill="currentColor" />
+    <path d="M2 21.5h20" />
+  </Icon>
+)

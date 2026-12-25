@@ -33,10 +33,11 @@ test.describe('lobby and stage', () => {
   test('one card for each game that is ready, in their order, and nothing about other games', async ({ page }) => {
     await page.goto('/')
     const cards = page.locator('.games li')
-    await expect(cards).toHaveCount(2)
+    await expect(cards).toHaveCount(3)
     for (const [i, texts] of [
       ['01 · Đua tới đích', 'Đường bi xuống dốc', 'Bi nào chạm đích trước thì mời em đó'],
       ['02 · May rủi', 'Vòng quay gọi tên', 'kim dừng ở ô nào thì mời em đó'],
+      ['03 · Bơi về bến', 'Bầy vịt về bến', 'Vịt nào cập bến trước thì mời em đó'],
     ].entries()) {
       for (const text of texts) await expect(cards.nth(i)).toContainText(text)
       await expect(cards.nth(i).locator('svg')).toBeVisible()

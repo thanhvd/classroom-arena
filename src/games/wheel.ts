@@ -1,5 +1,6 @@
 import type { Beat, Cue, Game, Player, View } from '../games'
 import { WheelIcon } from '../icons'
+import { font, smooth } from './tools'
 
 const CIRCLE = 2 * Math.PI
 /** Share of a stop that the wheel stands still, by number of winners. At 8 seconds about 1 second. */
@@ -144,12 +145,6 @@ function travelled(share: number) {
   return 1 - (((1 - start) / 3) * ((1 - share) / (1 - start)) ** 3) / whole
 }
 
-/** From 0 to 1 without a sudden start or end. */
-function smooth(share: number) {
-  const x = Math.min(Math.max(share, 0), 1)
-  return x * x * (3 - 2 * x)
-}
-
 function mod(a: number, n: number) {
   return ((a % n) + n) % n
 }
@@ -277,8 +272,6 @@ function drawEarlier(view: View, players: Player[], texts: string[], earlier: nu
   })
   ctx.restore()
 }
-
-const font = (size: number) => `700 ${size}px system-ui, sans-serif`
 
 /** The largest size at which a name fits its sector. `length` is its width at size 1. */
 function textSize(length: number, sector: number, radius: number, textScale: number) {

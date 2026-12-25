@@ -42,16 +42,23 @@ for (const [width, pause] of [[320, 350], [1024, 350], [1920, 80]] as const) {
       await drawer(page).close.click()
       const box = (await lobby(page).settings.boundingBox())!
       const [x, y] = [box.x + box.width - 10, box.y + 6]
-      for (const clickCount of [1, 2]) {
-        if (input === 'touch') await page.touchscreen.tap(x, y)
-        else {
+      if (input === 'touch') {
+        // Chromium counts touches more than about 400 ms apart as two single ones. With times of their own
+        // they are a double tap on a busy computer too.
+        const cdp = await context.newCDPSession(page)
+        const start = Date.now() / 1000
+        for (const at of [0, 0.15]) {
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }], timestamp: start + at })
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: start + at + 0.03 })
+          await expect(drawer(page).root).toBeVisible()
+        }
+      } else {
+        for (const clickCount of [1, 2]) {
           await page.mouse.move(x, y)
           await page.mouse.down({ clickCount })
           await page.mouse.up({ clickCount })
+          await page.waitForTimeout(pause)
         }
-        // Chromium counts touches more than about 400 ms apart as two single ones, and a busy computer
-        // adds to the pause.
-        await page.waitForTimeout(input === 'touch' ? 80 : pause)
       }
       await expect(drawer(page).root).toBeVisible()
       await expect(drawer(page).close).toBeFocused()
@@ -182,7 +189,7 @@ test('at 320 px every control lies inside the viewport and has a name', async ({
     )
     expect(Math.max(...widths)).toBeLessThanOrEqual(320)
   }
-  await check('main', 10) // class selector, 3 turn sizes, theme, sound, fullscreen, settings, 2 games
+  await check('main', 11) // class selector, 3 turn sizes, theme, sound, fullscreen, settings, 3 games
   await lobby(page).settings.click()
   await classTab(page).designation.click()
   // Close, 3 tabs, class selector and 3 buttons, name list and 3 buttons, 35 students, everyone

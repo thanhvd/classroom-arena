@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { measureFlashes } from './flashes'
-import { card, cut, openWithSaved, result, stage, withClasses, withStoppedTime } from './helpers'
+import {
+  card, cut, largeNames, openWithSaved, result, runToResult, seedRandom, stage, watchTexts, withClasses, withStoppedTime,
+} from './helpers'
 
 const TITLE = 'Đường bi xuống dốc'
 const names = (count: number) => Array.from({ length: count }, (_, i) => `Trần Văn Em${i + 1}`)
@@ -12,45 +14,18 @@ async function openRace(page: Page, students: string[], settings: Settings = {})
   await card(page, TITLE).click()
 }
 
-/** Runs the turn to its result, which comes at most three seconds after the time in the settings. */
-async function finishRace(page: Page, seconds = 8) {
-  for (let i = 0; i < (seconds + 4) * 4 && (await result(page).root.count()) === 0; i++) await run(page, 250)
-  await expect(result(page).root).toBeVisible()
-}
-
-/** From now on remembers the large names of the last picture. */
-const watchNames = (page: Page) =>
-  page.evaluate(() => {
-    const { fillText, clearRect } = CanvasRenderingContext2D.prototype
-    const seen = Object.assign(window, { seen: [] as { text: string; y: number; size: number }[] })
-    CanvasRenderingContext2D.prototype.clearRect = function (...args) {
-      seen.seen = []
-      clearRect.apply(this, args)
-    }
-    CanvasRenderingContext2D.prototype.fillText = function (this: CanvasRenderingContext2D, ...args: any[]) {
-      seen.seen.push({ text: args[0], y: args[2], size: parseFloat(this.font.match(/([\d.]+)px/)![1]!) })
-      fillText.apply(this, args as any)
-    }
-  })
 /** What stands on the board below the finish line, from its top. */
-const board = (page: Page) =>
-  page.evaluate(() => {
-    const { height } = document.querySelector('.picture')!.getBoundingClientRect()
-    return (window as any).seen
-      .filter(({ text, y, size }: any) => y > height * 0.55 && size > 30 && /\D/.test(text))
-      .sort((a: any, b: any) => a.y - b.y)
-      .map(({ text }: any) => text) as string[]
-  })
+const board = (page: Page) => largeNames(page, 0.55)
 
 for (const [count, turnSize] of [[1, 1], [2, 1], [35, 1], [3, 3], [60, 3]] as const) {
   test(`${turnSize} of ${count}: the first over the line are the students of the result`, async ({ page }) => {
     await openRace(page, names(count), { turnSize })
     await expect(stage(page).picture).toHaveAccessibleName(`${TITLE}: ${count} em`)
-    await watchNames(page)
+    await watchTexts(page)
     await stage(page).start.click()
     await run(page, 3000)
     expect(await board(page)).toEqual([])
-    await finishRace(page)
+    await runToResult(page)
     const picked = (await result(page).names.allTextContents()).map((text) => text.replace(/^Số \d+ Trần /, ''))
     expect(picked).toHaveLength(turnSize)
     expect(await board(page)).toEqual(picked)
@@ -71,7 +46,7 @@ for (const seconds of [8, 15, 20] as const) {
 
 test('with reduced motion the picture changes only with the story, and the last one shows the result', async ({ page }) => {
   await openRace(page, names(35), { turnSize: 2, reduceMotion: true })
-  await watchNames(page)
+  await watchTexts(page)
   await stage(page).start.click()
   const pictures = new Map<string, Set<string>>()
   while ((await result(page).root.count()) === 0) {
@@ -115,23 +90,16 @@ for (const [width, height, textSize] of [[320, 640, 100], [320, 640, 150], [568,
 for (const [count, theme, width, height, seed, limit] of [
   [3, 'light', 1920, 1080, 104, 0.2], [4, 'light', 1920, 1080, 1026, 0.25], [12, 'dark', 1280, 720, 101, 0.2],
   [60, 'light', 1280, 720, 101, 0.2], [60, 'light', 1920, 1080, 101, 0.2], [60, 'dark', 1920, 1080, 101, 0.2],
+  [60, 'dark', 1400, 1050, 21000, 0.2],
 ] as const) {
   test(`the race stays within the limit for flashing (${count} students, ${theme}, ${width} x ${height})`, async ({ page }) => {
     test.slow()
     await page.setViewportSize({ width, height })
-    await page.addInitScript((start) => {
-      let seed: number = start
-      Math.random = () => {
-        seed = (seed + 0x6d2b79f5) | 0
-        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-        return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32
-      }
-    }, seed)
+    await seedRandom(page, seed)
     await openRace(page, names(count), { shake: 100, turnSize: 3, theme })
     const flashes = await measureFlashes(page)
     await stage(page).start.click()
-    await finishRace(page)
+    await runToResult(page)
     const { share, frames } = await flashes()
     test.info().annotations.push({ type: 'share', description: share.toFixed(3) })
     expect(frames).toBeGreaterThan(400)

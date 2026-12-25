@@ -16,6 +16,7 @@
   --board: #1d4a39;
   --on-board: #f3f5ea;
   --board-frame: #b98a4a;
+  --water: #17505f;
   --danger: #a3271c;
   --on-danger: #ffffff;
   --pointer: #a3271c;
@@ -38,6 +39,10 @@
   --on-student: #ffffff;
   /* Red parts of a game, in both themes. */
   --bumper: #b8402f;
+  --beak: #d9822b;
+  --boost: #4db8e8;
+  --rock: #7b8580;
+  --ink: #1d2b25;
 }
 
 :root[data-theme='dark'] {
@@ -57,6 +62,7 @@
   --board: #14362a;
   --on-board: #f3f5ea;
   --board-frame: #7d5f35;
+  --water: #154856;
   --danger: #ffb3a6;
   --on-danger: #1d2b25;
   --pointer: #f0c75e;

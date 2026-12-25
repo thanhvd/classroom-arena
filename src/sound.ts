@@ -15,6 +15,8 @@ const SOUNDS = {
   tick: [[1500, 0, 0.03, 0.12, 'triangle']],
   /** Something heavier bounces off. */
   bump: [[160, 0, 0.12, 0.3, 'triangle']],
+  /** A duck. */
+  quack: [[610, 0, 0.09, 0.07, 'sawtooth'], [470, 0.07, 0.14, 0.09, 'sawtooth']],
   /** The last seconds of the answer clock. */
   beep: [[880, 0, 0.12, 0.3]],
   /** The end of the answer clock. */

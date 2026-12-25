@@ -531,7 +531,7 @@ test.describe('shake, flash and motion', () => {
   }
 
   for (const [count, theme, width, height] of [
-    [3, 'light', 1280, 720], [12, 'dark', 1280, 720], [60, 'light', 1280, 720], [60, 'light', 1920, 1080],
+    [3, 'light', 1280, 720], [12, 'dark', 1280, 720], [60, 'light', 1280, 720], [60, 'light', 1920, 1080], [60, 'light', 1400, 1050],
   ] as const) {
     test(`the strongest effects stay within the limit for flashing (${count} students, ${theme}, ${width} x ${height})`, async ({ page }) => {
       test.slow()

@@ -1,5 +1,6 @@
 import type { Beat, Cue, Game, Player, View } from '../games'
 import { MarblesIcon } from '../icons'
+import { fitText, font, PLACES, shuffled, smooth } from './tools'
 
 /** Seconds in which the marbles change places above the gate. */
 const MIXING = 1.1
@@ -34,7 +35,6 @@ const AROUND = 0.15
 const ORDER_PAUSE = 0.4
 /** Seconds between two sounds at least. */
 const SOUND_PAUSE = 0.1
-const ORDER = ['Về nhất', 'Về nhì', 'Về ba']
 const CRIES = ['Ối!', 'Bay nào!', 'Á!', 'Né ra!', 'Úi chà!']
 
 export const marbleRace: Game = {
@@ -82,7 +82,7 @@ export const marbleRace: Game = {
       { at: reaches(course.bumpers), text: 'Toàn nút nảy đỏ! Coi chừng bật ngược lên!', urgent: true },
       ...winners.map(({ name }, i) => ({
         at: crossed[i]! + ARRIVAL,
-        text: winners.length === 1 ? `${name} về đích đầu tiên!` : `${ORDER[i]}: ${name}!`,
+        text: winners.length === 1 ? `${name} về đích đầu tiên!` : `${PLACES[i]}: ${name}!`,
       })),
     ]
 
@@ -230,12 +230,6 @@ function evened(values: Float32Array, reach: number) {
   })
 }
 
-/** From 0 to 1 without a sudden start or end. */
-function smooth(share: number) {
-  const x = Math.min(Math.max(share, 0), 1)
-  return x * x * (3 - 2 * x)
-}
-
 interface Cry {
   at: number
   marble: number
@@ -272,8 +266,6 @@ interface Spot {
   /** Of number, name and ring, from 0 to 1. */
   strength: number
 }
-
-const font = (size: number, weight = 700) => `${weight} ${size}px system-ui, sans-serif`
 
 function drawRace(view: View, players: Player[], course: Course, top: number, now: Moment | null) {
   const { ctx, width, height, color, textScale } = view
@@ -602,13 +594,6 @@ function drawFirst(view: View, now: Moment | null, x: number, y: number, wide: n
 /** For text that stands still. */
 const still = (view: View): View => ({ ...view, fillText: (...text) => view.ctx.fillText(...text) })
 
-/** Writes in the wanted size, or smaller if there is less room. */
-function fitText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, room: number) {
-  ctx.font = font(100)
-  ctx.font = font(Math.min(size, room / (ctx.measureText(text).width / 100)))
-  ctx.fillText(text, x, y, room)
-}
-
 // The simulation. Lengths are in diameters of a marble, times in seconds of the simulation; y grows downhill.
 // The gate is at y = 0.
 
@@ -711,15 +696,6 @@ export function courseFor(seconds: number): Course {
   }
   pieces.push(...bumperField(y + 1))
   return { pieces, mill: millAt, bumpers: y + 1, finish: y + 9.2 }
-}
-
-export function shuffled<T>(items: T[]) {
-  const list = [...items]
-  for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[list[i], list[j]] = [list[j]!, list[i]!]
-  }
-  return list
 }
 
 /** Place `i` of `count` in the rows above the gate; the first row is the lowest. */

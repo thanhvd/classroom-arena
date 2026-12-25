@@ -1,19 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { Player, Scene } from '../games'
 import { courseFor, FRAME, LIMIT, marbleRace, OPENING, runRace, WIDTH, type Course, type Race } from './marble-race'
-import { recorder, somePlayers, type Drawn } from './recorder'
+import { recorder, seededRandom, somePlayers, type Drawn } from './recorder'
 
 // The same races on every computer. Each test begins with its own seed.
-let seed = 0
-beforeEach(() => {
-  seed = 1
-  vi.spyOn(Math, 'random').mockImplementation(() => {
-    seed = (seed + 0x6d2b79f5) | 0
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32
-  })
-})
+const startWith = (seed: number) => vi.spyOn(Math, 'random').mockImplementation(seededRandom(seed))
+beforeEach(() => void startWith(1))
 afterEach(() => vi.restoreAllMocks())
 
 const named = (count: number) => somePlayers(count, (i) => `Trần Em ${String.fromCharCode(65 + (i % 26))}${i}x`)
@@ -173,7 +165,7 @@ describe('nothing tells the result early', () => {
   test('the picture is the same for other winners, apart from who is which marble', () => {
     const players = named(35)
     const pictures = [0, 20].map((first) => {
-      seed = 5
+      startWith(5)
       const scene = marbleRace.prepare(players, players.slice(first, first + 2), 8)
       const end = finishes(scene, players.slice(first, first + 2))[0]!.at - 0.5
       return [2, 4, end].map((time) =>

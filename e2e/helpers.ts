@@ -1,4 +1,4 @@
-import type { Download, Locator, Page } from '@playwright/test'
+import { expect, type Download, type Locator, type Page } from '@playwright/test'
 import { defaultState, type Question, type Settings } from '../src/state'
 import { COPY_PREFIX, STORAGE_KEY } from '../src/storage'
 
@@ -196,6 +196,48 @@ export const result = (page: Page) => {
     status: root.locator('.result-status[role=status]'),
   }
 }
+
+/** Runs a turn to its result, which some games open a few seconds after the time in the settings. */
+export async function runToResult(page: Page, seconds = 8) {
+  for (let i = 0; i < (seconds + 4) * 4 && (await result(page).root.count()) === 0; i++) await page.clock.runFor(250)
+  await expect(result(page).root).toBeVisible()
+}
+
+/** The same chance in every run. */
+export const seedRandom = (page: Page, seed: number) =>
+  page.addInitScript((start) => {
+    let seed: number = start
+    Math.random = () => {
+      seed = (seed + 0x6d2b79f5) | 0
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+      return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32
+    }
+  }, seed)
+
+/** From now on remembers the texts of the last picture. */
+export const watchTexts = (page: Page) =>
+  page.evaluate(() => {
+    const { fillText, clearRect } = CanvasRenderingContext2D.prototype
+    const seen = Object.assign(window, { seen: [] as { text: string; y: number; size: number }[] })
+    CanvasRenderingContext2D.prototype.clearRect = function (...args) {
+      seen.seen = []
+      clearRect.apply(this, args)
+    }
+    CanvasRenderingContext2D.prototype.fillText = function (this: CanvasRenderingContext2D, ...args: any[]) {
+      seen.seen.push({ text: args[0], y: args[2], size: parseFloat(this.font.match(/([\d.]+)px/)![1]!) })
+      fillText.apply(this, args as any)
+    }
+  })
+/** The large names of the last picture below this share of its height, from its top. */
+export const largeNames = (page: Page, from: number) =>
+  page.evaluate((from) => {
+    const { height } = document.querySelector('.picture')!.getBoundingClientRect()
+    return (window as any).seen
+      .filter(({ text, y, size }: any) => y > height * from && size > 30 && /\D/.test(text))
+      .sort((a: any, b: any) => a.y - b.y)
+      .map(({ text }: any) => text) as string[]
+  }, from)
 
 export const card = (page: Page, title = 'Vòng quay gọi tên') => page.getByRole('button', { name: title })
 

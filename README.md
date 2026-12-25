@@ -40,7 +40,7 @@ Needs Node.js 24 or later.
 | `src/sound.ts` | The sounds, a table of tones, and silence |
 | `src/voice.ts` | The voice: only a Vietnamese one that works on the device |
 | `src/effects.ts` | Joins a turn with sound and voice; the only place that does |
-| `src/games/` | One file per game, and `recorder.ts`, a stand-in canvas for their tests |
+| `src/games/` | One file per game, `tools.ts` with what more than one of them uses, and `recorder.ts`, a stand-in canvas for their tests |
 | `src/turn.ts` | A turn from the draw to its record, its points and what became of them, and the only animation loop |
 | `src/paint.ts` | Draws the picture of a game sharply, and moving text quickly; shakes and lights it up |
 | `src/Stage.tsx` | Frame of every game: header, live name, picture, story text, progress, Space and swipe |
@@ -77,7 +77,7 @@ Every game has these without any code: a sound for each story text and for the r
 | A sound that does not exist yet | A line in `SOUNDS` in `src/sound.ts` |
 | Larger labels with larger text | Multiply their size by `view.textScale`, where there is room |
 
-A game in which one thing leads to the next, such as a race, is played to its end inside `prepare` without names; then the picked students get the places that fit. `src/games/marble-race.ts` does it.
+A game in which one thing leads to the next, such as a race, is played to its end inside `prepare` without names; then the picked students get the places that fit. `src/games/marble-race.ts` does it. Where nothing has to collide, smooth ways through a few random points are enough, as in `src/games/duck-race.ts`.
 
 A game must not blink or shake by itself. The stage follows the settings and leaves out what comes too soon, so that nothing flashes more than three times a second. Measure a whole turn with `measureFlashes` from `e2e/flashes.ts`, as `e2e/marble-race.spec.ts` does. White marks that pass quickly are the usual cause of too much flashing.
 

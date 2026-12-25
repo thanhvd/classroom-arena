@@ -86,6 +86,7 @@ export function recorder(width: number, height: number, textScale = 1) {
     quadraticCurveTo: through,
     bezierCurveTo: through,
     arc: (x: number, y: number, radius: number) => path.push(...corners(x - radius, y - radius, 2 * radius, 2 * radius)),
+    ellipse: (x: number, y: number, a: number, b: number) => path.push(...corners(x - a, y - b, 2 * a, 2 * b)),
     rect: (x: number, y: number, w: number, h: number) => path.push(...corners(x, y, w, h)),
     roundRect: (x: number, y: number, w: number, h: number) => path.push(...corners(x, y, w, h)),
     fill: () => draw('fill', path),
@@ -141,6 +142,16 @@ export function recorder(width: number, height: number, textScale = 1) {
   const seen = () =>
     drawn.filter(({ box }) => box.right > 0 && box.bottom > 0 && box.left < width && box.top < height)
   return { view, texts, boxes, outlines, colors, log, drawn, seen, open: () => saved.length }
+}
+
+/** For tests: random numbers from 0 to 1 that are the same on every computer. */
+export function seededRandom(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32
+  }
 }
 
 /** `count` players with two-word given parts, such as "Nguyễn Văn An 7". */

@@ -21,6 +21,11 @@ Source: REQ-001, MAP-02, DEC-002
 - **WHEN** the lobby is shown
 - **THEN** there is a card for the marble race with number 1, one for the wheel with number 2, and nothing about other games
 
+#### Scenario: Three games are ready
+- **GIVEN** the marble race, the wheel and the duck race can be played
+- **WHEN** the lobby is shown
+- **THEN** their cards have the numbers 1, 2 and 3 in this order, and there is nothing about other games
+
 ### Requirement: A card opens the stage of its game
 Choosing a card SHALL open the stage of that game with its number and title, the class, and how many students can be called. No turn SHALL start by itself.
 
