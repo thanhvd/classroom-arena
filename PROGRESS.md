@@ -18,8 +18,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 10 | add-game-duck-race (10) | **done** | 627 unit, 524 browser | At 8 seconds a turn takes 9 with two picked students and 10 with three. From 35 students on, ducks cover each other at times. Not checked: a real projector or phone, sound by ear, Firefox, Safari |
 | 11 | add-game-shrinking-zone (02) | **done** | 687 unit, 550 browser | Names on the map only up to 12 students. With 35 and more, figures cover each other for moments. Not checked: a real projector or phone, sound by ear, Firefox, Safari |
 | 12 | add-game-crew-vote (05) | **done** | 748 unit, 578 browser | At 8 seconds single votes are too fast to follow, bars and leader are not. Not checked: a native speaker's opinion on the ten lines, a real projector or phone, sound by ear, Firefox, Safari |
-| 13 | add-game-claw-machine (08) | building | | |
-| 14 | add-game-pass-the-bomb (07) | waiting | | |
+| 13 | add-game-claw-machine (08) | **done** | 808 unit, 607 browser | With 4 students, 3 drawn, 20 s on a 4:3 screen the flash share reaches 0.222 (limit 0.25). Not checked: a real projector or phone, sound by ear, Firefox, Safari |
+| 14 | add-game-pass-the-bomb (07) | building | | |
 | 15 | add-game-red-light (04) | waiting | | |
 | 16 | add-game-card-pack (03) | waiting | | |
 | 17 | add-game-radar (06) | waiting | | |
@@ -55,6 +55,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 2026-12-25 | Review 11: S1 to S4 and minor points 1, 2 and 6 are fixed. The chances of the last four are true and never 0. How a student moves may show about two seconds early who the last four are, but not which of them is drawn; the requirement says so. Left: 3, 4 and 5 | A drawn student can never be guessed with more than the shown chance |
 | 2026-12-25 | In the crew vote robots elect who goes on a spacewalk. No suspects, nobody is thrown out, no votes from classmates | The original's accusation would shame a student in front of the class |
 | 2026-12-25 | Review 12: M1 (the length of the bars showed the winner), S1 to S3 and minor points 1 to 4, 7 and 8 are fixed. Left: 5 and 6 | Small names before the start appear large on the cards; three of three students is a rare case |
+| 2026-12-25 | Review 13: S1 to S3 and minor points 1 to 5 and 8 are fixed. The seed of a browser test now also fixes the draw, for all games. Left: 6 and 7 | Before, a flash test measured another turn each time, so it could pass or fail by luck |
+| 2026-12-25 | Pass the bomb becomes pass the alarm clock: it goes round the ring and rings at the end | A bomb that goes off beside a named child does not fit a class. The rules stay: fewer and fewer seconds, five stay in play, the others are safe |
 
 ## Carried over to later changes
 

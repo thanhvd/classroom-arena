@@ -3,7 +3,7 @@ import { defaultState } from '../src/state'
 import { measureFlashes } from './flashes'
 import {
   card, classTab, cut, drawer, finish, lobby, message, openClasses, openDisplaySettings, openResult, openStage, openWithSaved,
-  result, saved, stage, withClasses,
+  result, saved, seedRandom, stage, withClasses,
 } from './helpers'
 import {
   contexts, endSentence, ENGLISH, heardNow, LINH, listen, ONLINE, reportVoices, SILENT, spoken, stops, tones, type Sound,
@@ -536,6 +536,7 @@ test.describe('shake, flash and motion', () => {
     test(`the strongest effects stay within the limit for flashing (${count} students, ${theme}, ${width} x ${height})`, async ({ page }) => {
       test.slow()
       await page.setViewportSize({ width, height })
+      await seedRandom(page, 100)
       const names = Array.from({ length: count }, (_, i) => `Nguyễn Hoàng Phương${i}`)
       await openStage(page, { 'Lớp 6A': names }, { settings: { shake: 100, turnSize: 3, theme } })
       const flashes = await measureFlashes(page)

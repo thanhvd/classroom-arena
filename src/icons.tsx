@@ -100,3 +100,11 @@ export const VoteIcon = () => (
     <circle cx="15" cy="12" r="1.2" fill="currentColor" />
   </Icon>
 )
+
+export const ClawIcon = () => (
+  <Icon>
+    <path d="M12 2v5M8.5 7h7M8.5 7c-4 2-4.5 6-2.5 9M15.5 7c4 2 4.5 6 2.5 9" />
+    <circle cx="12" cy="14" r="3.5" fill="currentColor" />
+    <path d="M3 21.5h18" />
+  </Icon>
+)
