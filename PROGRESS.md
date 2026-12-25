@@ -41,6 +41,7 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 2026-12-25 | Review 5: M1, M2, S1 to S5 and two minor points are fixed; the other minor points are left | Small effect, listed in the review |
 | 2026-12-25 | Review 6: S1, S2 and minor points 2 to 5 are fixed. Left: no test for a blinking card animation, and scrolling at 320 px | The reviewer measured no unsafe flashing; the button is reached by scrolling |
 | 2026-12-25 | Grading also stores the chosen perk, as REQ-076 says | Points stay when the dialog is closed (DEC-004), so the card that belongs to them must stay too |
+| 2026-12-25 | A push to `main` now also publishes: the owner added CI and automatic deployment (`deploy/README.md`). This replaces "No deployment" above | Only reviewed changes with all checks passed are pushed, and the CI result is checked after each push |
 
 ## Carried over to later changes
 
@@ -77,7 +78,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 3. The orchestrator decides each finding; the build agent fixes what is accepted.
 4. The orchestrator runs all checks itself, archives the change, updates this file, commits and pushes.
 
-5. The orchestrator serves the last pushed version on `http://localhost:4400` for the owner to try, and rebuilds it after each push. Agents leave this port and its server alone.
+5. After a push the orchestrator checks that CI and deployment succeeded, and fixes a failure before the next push. Agents do not change `.github/`, `deploy/` or `scripts/`.
+6. The orchestrator serves the last pushed version on `http://localhost:4400` for the owner to try, and rebuilds it after each push. Agents leave this port and its server alone.
 
 ## Rules for every agent
 
