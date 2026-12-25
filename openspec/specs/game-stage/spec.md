@@ -46,6 +46,11 @@ Source: REQ-001, MAP-02, DEC-002
 - **WHEN** the lobby is shown
 - **THEN** their cards have the numbers 1 to 7 in this order, and there is nothing about other games
 
+#### Scenario: Eight games are ready
+- **GIVEN** the marble race, the shrinking zone, the crew vote, the game of statues, the clock game, the claw machine, the wheel and the duck race can be played
+- **WHEN** the lobby is shown
+- **THEN** their cards have the numbers 1 to 8 in this order, and there is nothing about other games
+
 ### Requirement: A card opens the stage of its game
 Choosing a card SHALL open the stage of that game with its number and title, the class, and how many students can be called. No turn SHALL start by itself.
 

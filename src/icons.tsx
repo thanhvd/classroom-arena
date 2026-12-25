@@ -115,3 +115,12 @@ export const AlarmIcon = () => (
     <path d="M12 9v4l2.5 2M3 6.5L6.5 3.5M21 6.5L17.5 3.5M7 19l-2 2.5M17 19l2 2.5" />
   </Icon>
 )
+
+export const SignalIcon = () => (
+  <Icon>
+    <rect x="7.5" y="2" width="9" height="20" rx="4.5" />
+    <circle cx="12" cy="6.5" r="1.8" fill="currentColor" />
+    <circle cx="12" cy="12" r="1.8" />
+    <circle cx="12" cy="17.5" r="1.8" />
+  </Icon>
+)

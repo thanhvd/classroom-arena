@@ -22,6 +22,8 @@ const SOUNDS = {
     [1319, 0, 0.09, 0.2, 'triangle'], [1661, 0.07, 0.09, 0.2, 'triangle'], [1319, 0.14, 0.09, 0.2, 'triangle'],
     [1661, 0.21, 0.09, 0.2, 'triangle'], [1319, 0.28, 0.09, 0.2, 'triangle'], [1661, 0.35, 0.2, 0.2, 'triangle'],
   ],
+  /** Somebody giggles. */
+  giggle: [[880, 0, 0.08, 0.15], [1109, 0.1, 0.08, 0.15], [988, 0.2, 0.08, 0.15], [1319, 0.3, 0.14, 0.15]],
   /** The last seconds of the answer clock. */
   beep: [[880, 0, 0.12, 0.3]],
   /** The end of the answer clock. */

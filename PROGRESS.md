@@ -20,8 +20,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 12 | add-game-crew-vote (05) | **done** | 748 unit, 578 browser | At 8 seconds single votes are too fast to follow, bars and leader are not. Not checked: a native speaker's opinion on the ten lines, a real projector or phone, sound by ear, Firefox, Safari |
 | 13 | add-game-claw-machine (08) | **done** | 808 unit, 607 browser | With 4 students, 3 drawn, 20 s on a 4:3 screen the flash share reaches 0.222 (limit 0.25). Not checked: a real projector or phone, sound by ear, Firefox, Safari |
 | 14 | add-game-pass-the-bomb (07) | **done** | 897 unit, 635 browser | With an alarm clock instead of a bomb. At a corner of the table a neighbor can be nearer to the clock; a line shows the holder. Not checked: a real projector or phone, how the ring sounds, Firefox, Safari |
-| 15 | add-game-red-light (04) | building | | |
-| 16 | add-game-card-pack (03) | waiting | | |
+| 15 | add-game-red-light (04) | **done** | 1021 unit, 665 browser | A game of statues. In classes of 13 or more the numbers are faint for 1 to 3 s while the class runs. Highest flash share measured 0.173 (60 students). Not checked: a real projector or phone, how the giggle sounds, Firefox, Safari |
+| 16 | add-game-card-pack (03) | building | | |
 | 17 | add-game-radar (06) | waiting | | |
 | - | Parity audit (Stage E) | waiting | | |
 
@@ -58,6 +58,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 2026-12-25 | Review 13: S1 to S3 and minor points 1 to 5 and 8 are fixed. The seed of a browser test now also fixes the draw, for all games. Left: 6 and 7 | Before, a flash test measured another turn each time, so it could pass or fail by luck |
 | 2026-12-25 | Pass the bomb becomes pass the alarm clock: it goes round the ring and rings at the end | A bomb that goes off beside a named child does not fit a class. The rules stay: fewer and fewer seconds, five stay in play, the others are safe |
 | 2026-12-25 | Review 14: S1 to S4 and minor points 2 and 4 are fixed. The lobby may scroll with the margin on; the margin test looks at both ends of the page. Left: 1 and 3 | The requirement asks for a distance to the edges, not for a lobby without scrolling |
+| 2026-12-26 | Statues: in classes of 13 or more the numbers are at 15% while the class runs across the line (1 to 3 s) | At 40% or more, 60 students are above the flash limit, also in a 20 s turn. Color and disc can be followed, and the number is back at the stop |
+| 2026-12-26 | Review 15: S1, S2 and minor point 1 are fixed. Left: 2 (runners overlap for a moment) and 3 ("Hì hì!" is small) | Point 1: a circle, a triangle and an octagon one after the other could recall the TV series, so "SẴN SÀNG" has no shape. Ring, sign and wobble say the same as "Hì hì!" |
 | 2026-12-25 | Red light, green light is told as a game of statues: a friendly thing from outside (a butterfly, a breeze) makes one statue wobble, and that student is invited. A lamp instead of a laser, nothing that recalls the TV series | Nobody is caught or blamed for a mistake; DEC-002 asks for own artwork |
 
 ## Carried over to later changes
