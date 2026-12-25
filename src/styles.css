@@ -783,20 +783,129 @@ summary {
 }
 
 /* The triangle of a summary is lost with display: flex. */
-summary h3::before {
+summary > :first-child::before {
   content: '▸ '; /* for browsers without the text alternative below */
   content: '▸ ' / '';
   font-size: 1.25em;
   line-height: 1;
 }
 
-[open] > summary h3::before {
+[open] > summary > :first-child::before {
   content: '▾ ';
   content: '▾ ' / '';
 }
 
 .status {
   font-weight: 600;
+}
+
+/* Questions */
+
+.questions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.questions > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.question-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.question-head strong {
+  min-width: 0;
+  color: var(--on-selected);
+  overflow-wrap: anywhere;
+}
+
+.question-head .button {
+  flex: none;
+}
+
+.questions summary {
+  justify-content: flex-start;
+  font-weight: 600;
+}
+
+/* Uses the text size around it. */
+.question-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.asked-question {
+  max-height: min(14rem, 30vh); /* the buttons below stay on the screen */
+  overflow: auto;
+}
+
+code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+/* A formula does not break into lines. One that is too wide scrolls in its own box; this kind of box
+   keeps its content on the line of the text. The padding is for parts that stick out of
+   the size the browser reports. */
+.formula {
+  display: inline-flex;
+  max-width: 100%;
+  margin: -0.3em -0.15em;
+  padding: 0.3em 0.15em;
+  overflow: auto hidden;
+}
+
+.formula.block {
+  display: block;
+  margin: 0.2em 0;
+}
+
+math {
+  font-family: 'Cambria Math', 'STIX Two Math', 'Noto Sans Math', 'Latin Modern Math', math;
+  font-size: 1.1em;
+  white-space: normal;
+}
+
+/* Chrome takes a sign that grows for as small as it was before, and cuts it off where a part of the
+   page that is drawn separately begins. The invisible shadow makes it look at a larger area. */
+math mo[stretchy='true'] {
+  box-shadow: 0 0 0 20em transparent;
+}
+
+math .bold {
+  font-weight: 700;
+}
+
+.invalid {
+  color: var(--danger);
+}
+
+.cases mtd,
+.array mtd,
+.gathered mtd,
+.aligned mtd {
+  text-align: left;
+}
+
+.aligned mtd:nth-child(odd):not(:last-child) {
+  padding-right: 0;
+  text-align: right;
+}
+
+.aligned mtd:nth-child(even) {
+  padding-left: 0;
 }
 
 /* Dialogs */

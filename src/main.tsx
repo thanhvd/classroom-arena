@@ -24,7 +24,7 @@ const SAVE_MESSAGES: Record<SaveProblem, string> = {
   foreign:
     'Một cửa sổ khác đã lưu dữ liệu mà trang này không đọc được. Trang này không lưu nữa; hãy tải lại trang.',
   lost:
-    'Một cửa sổ khác vừa lưu dữ liệu mới. Những thay đổi chưa lưu được ở trang này đã mất; danh sách tên vừa nhập, nếu có, vẫn còn trong khung “Học sinh”.',
+    'Một cửa sổ khác vừa lưu dữ liệu mới. Những thay đổi chưa lưu được ở trang này đã mất; danh sách tên hoặc câu hỏi vừa nhập, nếu có, vẫn còn trong khung nhập.',
   deleted: 'Lớp đang mở đã bị xóa ở một cửa sổ khác. Trang này chuyển sang một lớp còn lại.',
 }
 

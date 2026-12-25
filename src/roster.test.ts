@@ -118,6 +118,9 @@ describe('files', () => {
   })
   test('a quote that is never closed does not swallow the list', () => {
     expect(fromFile('Họ và tên,Điểm\n"Lê An,8\nTrần Bình,9')).toEqual(['"Lê An', 'Trần Bình'])
+    // Reading these once took minutes.
+    expect(fromFile('Họ tên,Lớp\n"Lê An,6A\nVũ Chi,6A\nNguyễn Thị Minh Anh,6A')).toEqual(['"Lê An', 'Vũ Chi', 'Nguyễn Thị Minh Anh'])
+    expect(fromFile('STT,"Họ và tên\n",Lớp\n1,Lê An,6A\n2,Vũ Chi,6A\n3,Nguyễn Thị Minh Anh,6A')).toEqual(['Lê An', 'Vũ Chi', 'Nguyễn Thị Minh Anh'])
   })
   test.each([
     ['two words', 'Bảo Chi'],

@@ -14,6 +14,8 @@ const TEXT_PAIRS = [
   ['danger', 'surface'],
   ['on-accent', 'accent'],
   ['on-selected', 'selected'],
+  ['on-selected', 'page'],
+  ['on-selected', 'surface'],
   ['on-note', 'note'],
   ['on-board', 'board'],
   ['on-message', 'message'],

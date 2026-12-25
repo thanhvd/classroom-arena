@@ -181,11 +181,13 @@ test('at 320 px every control lies inside the viewport and has a name', async ({
   await check('main', 8) // class selector, 3 turn sizes, theme, fullscreen, settings, wheel
   await lobby(page).settings.click()
   await classTab(page).designation.click()
-  // Close, 2 tabs, class selector and 3 buttons, name list and 3 buttons, 35 students, everyone
+  // Close, 3 tabs, class selector and 3 buttons, name list and 3 buttons, 35 students, everyone
   // present; designation: 35 students and cancel; called list: its title takes the focus, and reset.
-  await check('[role=dialog]', 85)
+  await check('[role=dialog]', 86)
+  await drawer(page).questionTab.click()
+  await check('[role=dialog]', 16) // close, 3 tabs, 3 fields, add, file, title that takes the focus, samples, 5 to delete
   await drawer(page).displayTab.click()
-  await check('[role=dialog]', 13) // close, 2 tabs, 2 themes, fullscreen, 3 turn sizes, 3 lengths, no-repeat
+  await check('[role=dialog]', 14) // close, 3 tabs, 2 themes, fullscreen, 3 turn sizes, 3 lengths, no-repeat
 })
 
 test('at 320 px with 200% text the drawer options and the switch stay visible', async ({ page }) => {
@@ -286,10 +288,10 @@ test('the drawer opens on the last tab of this visit, and on the class tab after
 test('arrow keys select the neighboring tab', async ({ page }) => {
   await page.goto('/')
   await lobby(page).settings.click()
-  const { root, classTab: first, displayTab } = drawer(page)
+  const { root, classTab: first, questionTab, displayTab } = drawer(page)
   await page.keyboard.press('Tab')
   await expect(first).toBeFocused()
-  for (const [key, tab] of [['ArrowRight', displayTab], ['ArrowRight', first], ['ArrowLeft', displayTab]] as const) {
+  for (const [key, tab] of [['ArrowRight', questionTab], ['ArrowRight', displayTab], ['ArrowRight', first], ['ArrowLeft', displayTab]] as const) {
     await page.keyboard.press(key)
     await expect(tab).toBeFocused()
     await expect(tab).toHaveAttribute('aria-selected', 'true')

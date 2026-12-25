@@ -1,9 +1,9 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { COPY_PREFIX, STORAGE_KEY } from '../src/storage'
 import { defaultState } from '../src/state'
 import {
   classTab, copies, dialog, drawer, fillStorage, lobby, lobbyClass, message, openClasses, openDisplaySettings,
-  openWithSaved, saved, withClasses,
+  openWithSaved, saved, saveUnnoticed, withClasses,
 } from './helpers'
 
 const DAMAGED = '{"version":1,"settings":'
@@ -32,6 +32,8 @@ for (const [name, text] of [
   ['data from a newer version', '{"version":2,"settings":{"theme":"dark"}}'],
   ['classes that are not a list', '{"version":1,"settings":{"theme":"dark"},"classes":{"a":1}}'],
   ['a called list with a wrong structure', '{"version":1,"classes":[{"id":"A","name":"A","students":[],"calledIds":5}]}'],
+  ['questions that are not a list', JSON.stringify({ ...JSON.parse(withClasses({ 'Lớp 6A': ['Lê An'] })), questions: { a: 1 } })],
+  ['a question without an answer field', '{"version":1,"questions":[{"id":"q","subject":"Toán","text":"Tính."}]}'],
   ['a student without a name', withClasses({ 'Lớp 6A': [{ name: null }] })],
 ] as const) {
   test(`${name}: defaults, a copy and a message`, async ({ page }) => {
@@ -146,10 +148,6 @@ test('windows follow each other, and a later change keeps both', async ({ page, 
 
 // Node's own; its types are not installed.
 declare const Buffer: any
-
-/** Stores text without the event that other windows normally get. */
-const saveUnnoticed = (page: Page, text: string) =>
-  page.evaluate(([key, value]) => localStorage.setItem(key!, value!), [STORAGE_KEY, text])
 
 test('a window that is out of date does not overwrite, and says so', async ({ page }) => {
   await openClasses(page, { 'Lớp 6A': ['Lê An'] })

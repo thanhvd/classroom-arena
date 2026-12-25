@@ -17,7 +17,7 @@ Source: REQ-101
 - **THEN** the changed setting is still active
 
 ### Requirement: Defaults when nothing is saved
-The app SHALL start with working defaults when no saved data exists. It SHALL also use the default for any single value that is missing or not allowed, and keep all other saved values. Class data with a wrong structure is not such a value; it makes the saved data unreadable.
+The app SHALL start with working defaults when no saved data exists. It SHALL also use the default for any single value that is missing or not allowed, and keep all other saved values. Class data or question data with a wrong structure is not such a value; it makes the saved data unreadable.
 
 Source: REQ-102
 
@@ -50,6 +50,11 @@ Source: REQ-103
 - **GIVEN** the saved data is valid as a whole, but its classes or a student in them do not have the expected structure
 - **WHEN** the app opens
 - **THEN** it is handled like damaged data, and a copy with the class data is kept
+
+#### Scenario: Question data with a wrong structure
+- **GIVEN** the saved data is valid as a whole, but its questions are not a list, or one of them lacks a text field
+- **WHEN** the app opens
+- **THEN** it is handled like damaged data, and a copy with the questions and classes is kept
 
 #### Scenario: Storage cannot be accessed
 - **GIVEN** the browser denies access to its storage

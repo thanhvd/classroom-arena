@@ -25,9 +25,13 @@ Needs Node.js 24 or later.
 | `src/storage.ts` | Reading and saving on the device, the copy of unreadable data, and following other windows |
 | `src/roster.ts` | Names: cleaning, short form, matching with the old list, reading pasted text and files |
 | `src/selection.ts` | Who can be picked, the fair draw, and the teacher's choice for the next turn |
+| `src/questions.ts` | Questions: cleaning, default subject, reading files |
+| `src/QuestionText.tsx` | Shows a question or an answer: finds formulas, bold, italic and code |
+| `src/formula.tsx` | Turns formulas in LaTeX into MathML; its tables list every command that works |
+| `src/QuestionTab.tsx` | Question settings: new question, import, list |
 | `src/ClassTab.tsx` | Class settings: classes, name list, attendance, designation, called list |
 | `src/Dialog.tsx` | Questions and short forms that need an answer |
-| `src/sample.ts` | The 35 invented sample names |
+| `src/sample.ts` | The 35 invented sample names and the five sample questions |
 | `src/messages.tsx` | `showMessage()` and the message area |
 | `src/Drawer.tsx` | Settings drawer, its tabs, display settings and rules for a turn |
 | `src/Lobby.tsx` | Lobby with the game cards, and the controls it shares with the stage |
@@ -40,6 +44,10 @@ Needs Node.js 24 or later.
 | `src/shortcuts.ts` | Single-key shortcuts that do not disturb typing |
 | `src/styles.css` | Styles; all colors are variables at the top |
 | `vite.config.ts` | Build, including the content security policy |
+
+## Formulas
+
+A command that is missing shows in red. To add a sign, add its name and the sign to `LETTERS`, `SIGNS` or `TIGHT` in `src/formula.tsx`; `src/formula.test.ts` checks every entry.
 
 ## Adding a game
 

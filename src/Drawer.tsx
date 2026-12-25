@@ -5,6 +5,7 @@ import { dialogOpen } from './Dialog'
 import { useDropRestOfDoubleClick } from './doubleClick'
 import { fullscreenSupported, isFullscreen, toggleFullscreen } from './fullscreen'
 import { CloseIcon } from './icons'
+import { QuestionTab } from './QuestionTab'
 import { appState, changeSettings, TURN_SECONDS, TURN_SIZES, type Theme } from './state'
 import { latestCopy } from './storage'
 
@@ -35,6 +36,7 @@ const THEME_OPTIONS: [Theme, string][] = [
 
 const TABS = [
   ['Lớp học', ClassTab],
+  ['Câu hỏi', QuestionTab],
   ['Hiển thị & luật', DisplayTab],
 ] as const
 

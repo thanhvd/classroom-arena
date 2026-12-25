@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals'
 import { matchRoster } from './roster'
-import { SAMPLE_NAMES } from './sample'
+import { SAMPLE_NAMES, SAMPLE_QUESTIONS } from './sample'
 
 const THEMES = ['light', 'dark'] as const
 export type Theme = (typeof THEMES)[number]
@@ -40,6 +40,17 @@ export interface SchoolClass {
   calledIds: string[]
 }
 
+/** Text and answer are the source as typed; `QuestionText` shows them with formulas. */
+export interface Question {
+  id: string
+  /** Never blank. */
+  subject: string
+  /** Never blank. */
+  text: string
+  /** Empty when there is none. */
+  answer: string
+}
+
 /** Everything that is kept on the device. */
 export interface AppState {
   version: 1
@@ -47,6 +58,8 @@ export interface AppState {
   /** Never empty. */
   classes: SchoolClass[]
   activeClassId: string
+  /** For all classes, newest first. Can be empty. */
+  questions: Question[]
 }
 
 export const defaultState: AppState = {
@@ -61,6 +74,7 @@ export const defaultState: AppState = {
     },
   ],
   activeClassId: 'sample',
+  questions: SAMPLE_QUESTIONS.map((question, i) => ({ id: `sample-${i + 1}`, ...question })),
 }
 
 export const appState = signal(defaultState)
@@ -143,6 +157,22 @@ export function resetCalled(classId: string) {
   changeClass(classId, (old) => ({ ...old, calledIds: [] }))
 }
 
+/** Puts them before the others, in the given order. */
+export function addQuestions(added: Question[]) {
+  const state = appState.peek()
+  appState.value = { ...state, questions: [...added, ...state.questions] }
+}
+
+export function deleteQuestion(id: string) {
+  const state = appState.peek()
+  appState.value = { ...state, questions: state.questions.filter((one) => one.id !== id) }
+}
+
+/** Replaces the whole bank. */
+export function loadSampleQuestions() {
+  appState.value = { ...appState.peek(), questions: defaultState.questions }
+}
+
 function changeStudents(classId: string, change: (old: Student) => Student) {
   changeClass(classId, (old) => ({ ...old, students: old.students.map(change) }))
 }
@@ -154,14 +184,14 @@ function changeClass(id: string, change: (old: SchoolClass) => SchoolClass) {
 }
 
 /** Not crypto.randomUUID: browsers offer it only on HTTPS, and a school server may not have that. */
-function newId() {
+export function newId() {
   return crypto.getRandomValues(new Uint32Array(2)).join('-')
 }
 
 /**
  * Checks stored text. Returns null when it cannot be read as a whole; a single missing or
- * disallowed value gets its default. Class data with a wrong structure cannot be read, because
- * a default in its place would erase it. Fields this version does not know are kept, so an older
+ * disallowed value gets its default. Classes or questions with a wrong structure cannot be read,
+ * because a default in their place would erase them. Fields this version does not know are kept, so an older
  * copy of the app does not delete what a newer one saved.
  */
 export function parseState(text: string): AppState | null {
@@ -175,7 +205,8 @@ export function parseState(text: string): AppState | null {
   const settings = isRecord(data.settings) ? data.settings : {}
   const defaults = defaultState.settings
   const classes = parseClasses(data.classes)
-  if (!classes) return null
+  const { questions = defaultState.questions } = data // older data has none
+  if (!classes || !Array.isArray(questions) || !questions.every(isQuestion)) return null
   return {
     ...data,
     version: 1,
@@ -189,6 +220,7 @@ export function parseState(text: string): AppState | null {
     },
     classes,
     activeClassId: (classes.find(({ id }) => id === data.activeClassId) ?? classes[0]!).id,
+    questions,
   }
 }
 
@@ -216,6 +248,13 @@ function isClass(value: unknown): value is SchoolClass {
     students.every(hasIdAndName) &&
     Array.isArray(calledIds) &&
     calledIds.every((id) => typeof id === 'string')
+  )
+}
+
+function isQuestion(value: unknown): value is Question {
+  return (
+    isRecord(value) &&
+    [value.id, value.subject, value.text, value.answer].every((field) => typeof field === 'string')
   )
 }
 

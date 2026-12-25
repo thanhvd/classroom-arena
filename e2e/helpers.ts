@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { defaultState, type Settings } from '../src/state'
+import { defaultState, type Question, type Settings } from '../src/state'
 import { COPY_PREFIX, STORAGE_KEY } from '../src/storage'
 
 export const lobby = (page: Page) => ({
@@ -19,6 +19,7 @@ export const drawer = (page: Page) => {
     root,
     close: root.getByRole('button', { name: 'Đóng cài đặt' }),
     classTab: root.getByRole('tab', { name: 'Lớp học' }),
+    questionTab: root.getByRole('tab', { name: 'Câu hỏi' }),
     displayTab: root.getByRole('tab', { name: 'Hiển thị' }),
     light: root.getByRole('radio', { name: 'Sáng' }),
     dark: root.getByRole('radio', { name: 'Tối' }),
@@ -56,6 +57,35 @@ export const classTab = (page: Page) => {
     calledTitle: root.getByRole('heading', { name: /^Đã lên bảng/ }),
     resetCalled: button('Đặt lại danh sách đã gọi'),
   }
+}
+
+export const questionTab = (page: Page) => {
+  const { root } = drawer(page)
+  const button = (name: string) => root.getByRole('button', { name, exact: true })
+  return {
+    subject: root.getByRole('textbox', { name: 'Môn hoặc chủ đề' }),
+    text: root.getByRole('textbox', { name: 'Nội dung câu hỏi' }),
+    answer: root.getByRole('textbox', { name: 'Đáp án' }),
+    add: button('Thêm vào kho'),
+    import: button('Thêm từ tệp'),
+    fileInput: root.locator('input[type=file]'),
+    notAdded: root.getByText('chưa được thêm vào kho'),
+    title: root.getByRole('heading', { name: /^Kho câu hỏi/ }),
+    samples: button('Dùng 5 câu hỏi mẫu'),
+    /** The questions in the list, each with subject, text and answer. */
+    items: root.locator('.questions > li'),
+    remove: root.getByRole('button', { name: /^Xóa câu hỏi thứ/ }),
+  }
+}
+
+/** Opens the question settings, with these questions saved on an earlier visit or on a first run. */
+export async function openQuestions(page: Page, questions?: Partial<Question>[]) {
+  if (questions) {
+    const full = questions.map((question, i) => ({ id: `q${i}`, subject: 'Toán', text: 'Tính.', answer: '', ...question }))
+    await openWithSaved(page, JSON.stringify({ ...defaultState, questions: full }))
+  } else await page.goto('/')
+  await lobby(page).settings.click()
+  await drawer(page).questionTab.click()
 }
 
 /** The question or form on top of everything. */
@@ -160,6 +190,10 @@ export async function openWithSaved(page: Page, text: string) {
   await page.evaluate(([key, value]) => localStorage.setItem(key!, value!), [STORAGE_KEY, text])
   await page.reload()
 }
+
+/** Stores text without the event that other windows normally get. */
+export const saveUnnoticed = (page: Page, text: string) =>
+  page.evaluate(([key, value]) => localStorage.setItem(key!, value!), [STORAGE_KEY, text])
 
 export const saved = (page: Page) =>
   page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), STORAGE_KEY)

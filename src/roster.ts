@@ -65,7 +65,7 @@ export function parseFile(text: string): Reading {
   return read(tables.reduce((best, rows) => (better(rows, best) > 0 ? rows : best)), false)
 }
 
-function unixLines(text: string) {
+export function unixLines(text: string) {
   return text.replace(/\r\n?/g, '\n')
 }
 
@@ -73,37 +73,39 @@ function splitPlain(text: string, separator: string): Row[] {
   return text.split('\n').map((line) => line.split(separator))
 }
 
-/** A cell in quotes may hold separators, line ends and doubled quotes (RFC 4180). */
-function splitQuoted(text: string, separator: string): Row[] {
-  const rows: Row[] = []
-  let row: Row = []
-  let cell = ''
-  let quoted = false
-  const endCell = () => {
-    row.push(cell)
-    cell = ''
+const SPACES = /[^\S\t\n]*/y
+function afterSpaces(text: string, at: number) {
+  SPACES.lastIndex = at
+  SPACES.test(text)
+  return SPACES.lastIndex
+}
+
+/** The sign that closes a quoted cell; doubled ones are part of its text. -1 when there is none. */
+function closingQuote(text: string, open: number) {
+  let at = text.indexOf('"', open + 1)
+  while (at >= 0 && text[at + 1] === '"') at = text.indexOf('"', at + 2)
+  return at
+}
+
+/**
+ * A cell in quotes may hold separators, line ends and doubled quotes (RFC 4180). Quotes that do not
+ * enclose the whole cell belong to the text. Searches for signs instead of one pattern for a whole
+ * cell, which took exponential time when the closing quote was missing.
+ */
+export function splitQuoted(text: string, separator: string): Row[] {
+  const rows: Row[] = [[]]
+  for (let start = 0; ; ) {
+    const open = afterSpaces(text, start)
+    const close = text[open] === '"' ? closingQuote(text, open) : -1
+    let end = close < 0 ? start : afterSpaces(text, close + 1)
+    const isEnd = (at: number) => at >= text.length || text[at] === separator || text[at] === '\n'
+    const whole = close >= 0 && isEnd(end)
+    if (!whole) for (end = start; !isEnd(end); ) end++
+    rows.at(-1)!.push(whole ? text.slice(open + 1, close).replaceAll('""', '"') : text.slice(start, end))
+    if (end >= text.length) return rows
+    if (text[end] === '\n') rows.push([])
+    start = end + 1
   }
-  const endRow = () => {
-    endCell()
-    rows.push(row)
-    row = []
-  }
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i]!
-    if (quoted) {
-      if (char !== '"') cell += char
-      else if (text[i + 1] === '"') cell += text[++i]
-      else quoted = false
-    } else if (char === '"' && !cell.trim()) {
-      cell = ''
-      quoted = true
-    } else if (char === separator) endCell()
-    else if (char === '\n') endRow()
-    else cell += char
-  }
-  endRow()
-  // A quote that is never closed was not meant as one; it would swallow the rest of the list.
-  return quoted ? splitPlain(text, separator) : rows
 }
 
 // Headers are compared without accents, case, spaces and signs. A full name may be followed by more
@@ -219,7 +221,7 @@ function nameColumns(row: Row) {
   return given < 0 ? [] : [find(FAMILY), find(MIDDLE), given].filter((column) => column >= 0)
 }
 
-function plain(header: string) {
+export function plain(header: string) {
   return header
     .normalize('NFD')
     .toLowerCase()
