@@ -7,3 +7,6 @@ test-results/
 playwright-report/
 *.tsbuildinfo
 .DS_Store
+
+# Served site (built by scripts/deploy.sh)
+deploy/www/
