@@ -1,6 +1,6 @@
 import type { Beat, Cue, Game, Player, View } from '../games'
 import { DuckIcon } from '../icons'
-import { fitText, font, PLACES, shuffled, smooth } from './tools'
+import { drawSign, fitText, font, PLACES, shuffled, smooth } from './tools'
 
 // Times are in seconds of the turn. Places along the river are shares of the free width of the picture, so
 // that a race is the same on every screen: 0 is the front of the last duck in the picture, 1 the right edge.
@@ -425,18 +425,7 @@ function drawRace(view: View, players: Player[], turn: Turn | null, time: number
       const [endX, endY] = [large * 0.62 + width * 0.02, bank + row * (place + 0.5)]
       if (share === 1) {
         const [left, high] = [endX, Math.min(large * 0.8, row * 0.8)]
-        const wide = reach - left
-        ctx.fillStyle = color('board')
-        ctx.strokeStyle = color('board-frame')
-        ctx.lineWidth = Math.max(high * 0.04, 2)
-        ctx.beginPath()
-        ctx.roundRect(left, endY - high / 2, wide, high, high * 0.2)
-        ctx.fill()
-        ctx.stroke()
-        ctx.textAlign = 'left'
-        ctx.fillStyle = color('on-board')
-        fitText(ctx, players[i]!.shortName, left + large * 0.62, endY, high * 0.55, wide - large * 0.62 - high * 0.2)
-        ctx.textAlign = 'center'
+        drawSign(view, players[i]!.shortName, left, endY, reach - left, high, large * 0.62)
       }
       const duck = ducks[i]!
       const fromX = toX(LINE) - size / 2

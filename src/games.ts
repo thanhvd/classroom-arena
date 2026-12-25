@@ -1,6 +1,7 @@
 import type { ComponentType } from 'preact'
 import { duckRace } from './games/duck-race'
 import { marbleRace } from './games/marble-race'
+import { shrinkingZone } from './games/shrinking-zone'
 import { wheel } from './games/wheel'
 import type { SoundName } from './sound'
 
@@ -100,4 +101,4 @@ export interface Game {
 }
 
 /** The games that are ready. The place in the list is the number on the card. */
-export const GAMES: Game[] = [marbleRace, wheel, duckRace]
+export const GAMES: Game[] = [marbleRace, shrinkingZone, wheel, duckRace]

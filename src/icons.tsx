@@ -82,3 +82,11 @@ export const DuckIcon = () => (
     <path d="M2 21.5h20" />
   </Icon>
 )
+
+export const ZoneIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="9.5" stroke-dasharray="3 2.5" />
+    <circle cx="12" cy="12" r="5.5" />
+    <circle cx="12" cy="12" r="1.8" fill="currentColor" />
+  </Icon>
+)

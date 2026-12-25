@@ -16,8 +16,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 8 | add-presentation-settings | **done** | 528 unit, 476 browser | Not checked: a real Vietnamese voice, sound in a classroom, whether a voice that Android calls local stays on the device, a real TV, a certified flash test, Firefox, Safari |
 | 9 | add-game-marble-race (01) | **done** | 573 unit, 497 browser | At 8 seconds a turn usually takes 9 to 11. With 60 students the numbers are faint for the first seconds. Not checked: a real projector, a slow school computer, sound by ear, Firefox, Safari |
 | 10 | add-game-duck-race (10) | **done** | 627 unit, 524 browser | At 8 seconds a turn takes 9 with two picked students and 10 with three. From 35 students on, ducks cover each other at times. Not checked: a real projector or phone, sound by ear, Firefox, Safari |
-| 11 | add-game-shrinking-zone (02) | building | | |
-| 12 | add-game-crew-vote (05) | waiting | | |
+| 11 | add-game-shrinking-zone (02) | **done** | 687 unit, 550 browser | Names on the map only up to 12 students. With 35 and more, figures cover each other for moments. Not checked: a real projector or phone, sound by ear, Firefox, Safari |
+| 12 | add-game-crew-vote (05) | building | | |
 | 13 | add-game-claw-machine (08) | waiting | | |
 | 14 | add-game-pass-the-bomb (07) | waiting | | |
 | 15 | add-game-red-light (04) | waiting | | |
@@ -51,6 +51,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 2026-12-25 | Review 8: S1 to S5 and minor points 1, 3, 4 and 5 are fixed, also grade buttons that are cut off at 150%. Left: 2, 6, 7 and 8 | They need Safari, 300% text or a browser without working audio, or are cosmetic |
 | 2026-12-25 | Review 9: S1 to S4 and minor points 1, 3, 4 and 7 are fixed. A finish lights up unless the picture did so less than a second before; the requirement says this now. Left: 2, 5 and 6 | Finishes often come less than a second apart, and the flash limit goes first. The points left are cosmetic |
 | 2026-12-25 | Review 10: M1, S1 to S3 and minor points 1, 4, 5, 6 and 7 are fixed. Left: 2 and 3 | Details on phones held upright; the list and the story text show the same name |
+| 2026-12-25 | The double tap test in `e2e/app-shell.spec.ts` gives its touches fixed times | It failed at random on a busy Linux computer; with the guard removed it still fails, as it must |
+| 2026-12-25 | Review 11: S1 to S4 and minor points 1, 2 and 6 are fixed. The chances of the last four are true and never 0. How a student moves may show about two seconds early who the last four are, but not which of them is drawn; the requirement says so. Left: 3, 4 and 5 | A drawn student can never be guessed with more than the shown chance |
 
 ## Carried over to later changes
 
@@ -81,6 +83,7 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | add-oral-assessment | The teacher can download and delete the copies of unreadable data, because they can hold names of minors | Build report 2 |
 | add-game-marble-race | No game engine. Own small simulation (circles, walls, pegs, fixed time step) on Canvas 2D: run it to the end before the scene starts, then give the chosen students the marbles that finish first (MAP-01). Use a physics library only if marbles visibly get stuck or pass through walls | Orchestrator, 2026-12-25 |
 | All game changes | The first picture must also be equal before and after the start on tall screens (390 x 844, 1080 x 1920). Measure flashing with 3, 4, 12 and 60 students in both themes, on 16:9 and also on 4:3 screens (1400 x 1050), because many school projectors are 4:3. White text that grows or moves is the usual cause. Measure on Linux too, with 150% text: its wide font makes the names larger. Use names long enough to fill their space. A mark on the winner before the reveal must make a test fail: ring, trail, map dot, speech bubble and sound | Reviews 9 and 10 |
+| All game changes | Tests that play many turns set `Math.random` directly; `vi.spyOn` stores every call and used up the memory on Linux. Chances or numbers that a scene shows must be true | Build report 11 |
 | All game changes | Raise the counts of cards and controls in `e2e/game-stage.spec.ts` and `e2e/app-shell.spec.ts` | Build report 9 |
 | add-question-bank | Five sample questions on first run | Approved map, adjusted in change 1 |
 

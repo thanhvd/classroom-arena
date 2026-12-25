@@ -229,15 +229,15 @@ export const watchTexts = (page: Page) =>
       fillText.apply(this, args as any)
     }
   })
-/** The large names of the last picture below this share of its height, from its top. */
-export const largeNames = (page: Page, from: number) =>
-  page.evaluate((from) => {
+/** The names of the last picture that are larger than this, below this share of its height, from its top. */
+export const largeNames = (page: Page, from: number, least = 30) =>
+  page.evaluate(([from, least]) => {
     const { height } = document.querySelector('.picture')!.getBoundingClientRect()
     return (window as any).seen
-      .filter(({ text, y, size }: any) => y > height * from && size > 30 && /\D/.test(text))
+      .filter(({ text, y, size }: any) => y > height * from && size > least && /\D/.test(text))
       .sort((a: any, b: any) => a.y - b.y)
       .map(({ text }: any) => text) as string[]
-  }, from)
+  }, [from, least] as const)
 
 export const card = (page: Page, title = 'Vòng quay gọi tên') => page.getByRole('button', { name: title })
 
