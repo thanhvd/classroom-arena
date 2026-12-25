@@ -80,13 +80,15 @@ describe.each(GAMES.map((game) => [game.id, game] as const))('%s', (_, game) => 
 
   test.each([1, 2, 12, 35, 60])('a turn starts with the picture before the start, with %i students', (count) => {
     const players = somePlayers(count)
+    // On a tall phone more can be seen than on a wide screen. There only what is inside the picture has to be equal.
     const picture = (winners: typeof players, seconds: number) => {
-      const { view, log } = recorder(800, 500)
-      game.prepare(players, winners, seconds).draw(view, 0)
-      return log
+      const scene = game.prepare(players, winners, seconds)
+      const [wide, tall, taller] = [recorder(800, 500), recorder(390, 640), recorder(360, 675)]
+      for (const { view } of [wide, tall, taller]) scene.draw(view, 0)
+      return [wide.log, tall.seen(), taller.seen()]
     }
     const before = picture([], 15)
-    expect(before.length).toBeGreaterThan(0)
+    for (const steps of before) expect(steps.length).toBeGreaterThan(0)
     for (const size of [1, 2, 3].filter((one) => one <= count)) {
       for (const seconds of TURN_SECONDS) {
         expect(picture(players.slice(-size), seconds)).toEqual(before)

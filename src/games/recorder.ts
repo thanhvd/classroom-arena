@@ -3,6 +3,17 @@ import type { Player, View } from '../games'
 type Matrix = [number, number, number, number, number, number]
 type Point = [number, number]
 
+/** Something that was drawn: its points on the canvas, and the box around them with half the width of its line. */
+export interface Drawn {
+  kind: 'fill' | 'stroke' | 'text'
+  text: string
+  points: Point[]
+  box: { left: number; top: number; right: number; bottom: number }
+  color: unknown
+  alpha: unknown
+  width: number
+}
+
 /** For tests: a canvas that remembers where each text, box and outline was drawn, and every step. */
 export function recorder(width: number, height: number, textScale = 1) {
   let matrix: Matrix = [1, 0, 0, 1, 0, 0]
@@ -13,6 +24,8 @@ export function recorder(width: number, height: number, textScale = 1) {
   const boxes: { corners: Point[] }[] = []
   const outlines: { width: number; angle: number }[] = []
   const log: string[] = []
+  const drawn: Drawn[] = []
+  let path: Point[] = []
 
   const check = (name: string, values: unknown[]) => {
     log.push(`${name} ${values.join()}`)
@@ -36,6 +49,25 @@ export function recorder(width: number, height: number, textScale = 1) {
   // Wider than most letters of a real font.
   const measure = (text: string) => text.length * 0.65 * fontSize()
 
+  const draw = (kind: Drawn['kind'], points: Point[], text = '') => {
+    if (points.length === 0) throw new Error('draws a path of steps that this stand-in does not know')
+    const width = kind === 'stroke' ? Number(settings.lineWidth) * Math.hypot(matrix[0], matrix[1]) : 0
+    const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)]
+    drawn.push({
+      kind, text, points, width,
+      box: {
+        left: Math.min(...xs) - width / 2, top: Math.min(...ys) - width / 2,
+        right: Math.max(...xs) + width / 2, bottom: Math.max(...ys) + width / 2,
+      },
+      color: settings[kind === 'stroke' ? 'strokeStyle' : 'fillStyle'],
+      alpha: settings.globalAlpha,
+    })
+  }
+  /** The control points of a curve are around it, so they are good enough for a box. */
+  const through = (...values: number[]) => {
+    for (let i = 0; i < values.length; i += 2) path.push(pointIn(matrix)(values[i]!, values[i + 1]!))
+  }
+
   const methods: Record<string, (...values: any[]) => unknown> = {
     save: () => saved.push([matrix, { ...settings }]),
     restore: () => {
@@ -48,10 +80,24 @@ export function recorder(width: number, height: number, textScale = 1) {
     rotate: (angle: number) =>
       multiply([Math.cos(angle), Math.sin(angle), -Math.sin(angle), Math.cos(angle), 0, 0]),
     clip: () => (settings.clipped = true),
-    stroke: () =>
-      outlines.push({ width: Number(settings.lineWidth), angle: Math.atan2(matrix[1], matrix[0]) }),
+    beginPath: () => (path = []),
+    moveTo: through,
+    lineTo: through,
+    quadraticCurveTo: through,
+    bezierCurveTo: through,
+    arc: (x: number, y: number, radius: number) => path.push(...corners(x - radius, y - radius, 2 * radius, 2 * radius)),
+    rect: (x: number, y: number, w: number, h: number) => path.push(...corners(x, y, w, h)),
+    roundRect: (x: number, y: number, w: number, h: number) => path.push(...corners(x, y, w, h)),
+    fill: () => draw('fill', path),
+    stroke: () => {
+      outlines.push({ width: Number(settings.lineWidth), angle: Math.atan2(matrix[1], matrix[0]) })
+      draw('stroke', path)
+    },
     measureText: (text: string) => ({ width: measure(text) }),
-    fillRect: (x: number, y: number, w: number, h: number) => boxes.push({ corners: corners(x, y, w, h) }),
+    fillRect: (x: number, y: number, w: number, h: number) => {
+      boxes.push({ corners: corners(x, y, w, h) })
+      draw('fill', corners(x, y, w, h))
+    },
     fillText(text: string, x: number, y: number) {
       const from = pointIn(matrix)
       const [size, length] = [fontSize(), measure(text)]
@@ -64,6 +110,7 @@ export function recorder(width: number, height: number, textScale = 1) {
         at: (dx, dy) => from(x + dx, y + dy),
         corners: corners(left, y - size / 2, length, size),
       })
+      draw('text', corners(settings.textAlign === 'center' ? x - length / 2 : left, y - size / 2, length, size), text)
     },
   }
   const ctx = new Proxy({} as Record<string, unknown>, {
@@ -90,7 +137,10 @@ export function recorder(width: number, height: number, textScale = 1) {
     },
     fillText: (text, x, y, maxWidth) => ctx.fillText(text, x, y, maxWidth),
   }
-  return { view, texts, boxes, outlines, colors, log, open: () => saved.length }
+  /** What can be seen, without whatever lies outside of the picture. */
+  const seen = () =>
+    drawn.filter(({ box }) => box.right > 0 && box.bottom > 0 && box.left < width && box.top < height)
+  return { view, texts, boxes, outlines, colors, log, drawn, seen, open: () => saved.length }
 }
 
 /** `count` players with two-word given parts, such as "Nguyễn Văn An 7". */

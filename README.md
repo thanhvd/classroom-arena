@@ -63,7 +63,7 @@ A command that is missing shows in red. To add a sign, add its name and the sign
 ## Adding a game
 
 1. Write `src/games/<name>.ts` with one exported `Game`. `src/games.ts` explains each part.
-2. Add it to `GAMES` in `src/games.ts`.
+2. Add it to `GAMES` in `src/games.ts`. `e2e/game-stage.spec.ts` and `e2e/app-shell.spec.ts` count the cards of the lobby.
 3. Run `npm test`. `src/games.test.ts` checks the contract for every game in the list.
 4. Add a test that finds the winners in what the game draws at the end, like `src/games/wheel.test.ts`.
 
@@ -77,7 +77,9 @@ Every game has these without any code: a sound for each story text and for the r
 | A sound that does not exist yet | A line in `SOUNDS` in `src/sound.ts` |
 | Larger labels with larger text | Multiply their size by `view.textScale`, where there is room |
 
-A game must not blink or shake by itself. The stage follows the settings and leaves out what comes too soon, so that nothing flashes more than three times a second. Measure a whole turn with `measureFlashes` from `e2e/flashes.ts`, as `e2e/presentation-settings.spec.ts` does for the wheel.
+A game in which one thing leads to the next, such as a race, is played to its end inside `prepare` without names; then the picked students get the places that fit. `src/games/marble-race.ts` does it.
+
+A game must not blink or shake by itself. The stage follows the settings and leaves out what comes too soon, so that nothing flashes more than three times a second. Measure a whole turn with `measureFlashes` from `e2e/flashes.ts`, as `e2e/marble-race.spec.ts` does. White marks that pass quickly are the usual cause of too much flashing.
 
 ## Sound and voice
 

@@ -36,6 +36,8 @@
   --student-9: #587c25;
   --student-10: #9c467f;
   --on-student: #ffffff;
+  /* Red parts of a game, in both themes. */
+  --bumper: #b8402f;
 }
 
 :root[data-theme='dark'] {

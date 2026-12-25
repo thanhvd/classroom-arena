@@ -13,6 +13,8 @@ const SOUNDS = {
   result: [[523, 0, 0.18, 0.2], [659, 0.12, 0.18, 0.2], [784, 0.24, 0.18, 0.2], [1047, 0.36, 0.5, 0.25]],
   /** Something small passes. */
   tick: [[1500, 0, 0.03, 0.12, 'triangle']],
+  /** Something heavier bounces off. */
+  bump: [[160, 0, 0.12, 0.3, 'triangle']],
   /** The last seconds of the answer clock. */
   beep: [[880, 0, 0.12, 0.3]],
   /** The end of the answer clock. */

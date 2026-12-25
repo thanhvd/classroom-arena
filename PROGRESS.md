@@ -14,8 +14,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 6 | add-perk-cards | **done** | 466 unit, 299 browser | Not checked: real screen reader, Firefox, Safari, a real touch screen or projector |
 | 7 | add-oral-assessment | **done** | 514 unit, 366 browser | All tests also pass on Linux. Not checked: real Excel, real screen reader, Firefox, Safari, a really hidden tab |
 | 8 | add-presentation-settings | **done** | 528 unit, 476 browser | Not checked: a real Vietnamese voice, sound in a classroom, whether a voice that Android calls local stays on the device, a real TV, a certified flash test, Firefox, Safari |
-| 9 | add-game-marble-race (01) | building | | |
-| 10 | add-game-duck-race (10) | waiting | | |
+| 9 | add-game-marble-race (01) | **done** | 573 unit, 497 browser | At 8 seconds a turn usually takes 9 to 11. With 60 students the numbers are faint for the first seconds. Not checked: a real projector, a slow school computer, sound by ear, Firefox, Safari |
+| 10 | add-game-duck-race (10) | building | | |
 | 11 | add-game-shrinking-zone (02) | waiting | | |
 | 12 | add-game-crew-vote (05) | waiting | | |
 | 13 | add-game-claw-machine (08) | waiting | | |
@@ -49,6 +49,7 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 2026-12-25 | The MC voice uses only Vietnamese voices that the browser calls local | Other voices send the names of students to a server |
 | 2026-12-25 | Flashing is measured in a box of a third of the screen's width and height | WCAG derives its 341 x 256 px from a 1024 x 768 page. With a fixed box the result would depend on the pixels of a projector, not on what students see. It is not a certified test |
 | 2026-12-25 | Review 8: S1 to S5 and minor points 1, 3, 4 and 5 are fixed, also grade buttons that are cut off at 150%. Left: 2, 6, 7 and 8 | They need Safari, 300% text or a browser without working audio, or are cosmetic |
+| 2026-12-25 | Review 9: S1 to S4 and minor points 1, 3, 4 and 7 are fixed. A finish lights up unless the picture did so less than a second before; the requirement says this now. Left: 2, 5 and 6 | Finishes often come less than a second apart, and the flash limit goes first. The points left are cosmetic |
 
 ## Carried over to later changes
 
@@ -78,6 +79,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | add-oral-assessment | The result dialog has little free height at 1280 x 720 with cards, so the question needs its own layout or must replace the cards. Decide whether grading also stores the perk (REQ-076) | Build report 6 |
 | add-oral-assessment | The teacher can download and delete the copies of unreadable data, because they can hold names of minors | Build report 2 |
 | add-game-marble-race | No game engine. Own small simulation (circles, walls, pegs, fixed time step) on Canvas 2D: run it to the end before the scene starts, then give the chosen students the marbles that finish first (MAP-01). Use a physics library only if marbles visibly get stuck or pass through walls | Orchestrator, 2026-12-25 |
+| All game changes | The first picture must also be equal before and after the start on tall screens (390 x 844, 1080 x 1920). Measure flashing with 3, 4 and 60 students in both themes. A mark on the winner before the reveal must make a test fail: ring, trail, map dot and sound | Review 9 |
+| All game changes | Raise the counts of cards and controls in `e2e/game-stage.spec.ts` and `e2e/app-shell.spec.ts` | Build report 9 |
 | add-question-bank | Five sample questions on first run | Approved map, adjusted in change 1 |
 
 ## Loop for each change

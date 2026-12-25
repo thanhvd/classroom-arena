@@ -66,3 +66,11 @@ export const WheelIcon = () => (
     <path d="M23 9.5v5L19.5 12z" fill="currentColor" />
   </Icon>
 )
+
+export const MarblesIcon = () => (
+  <Icon>
+    <path d="M3 5l11 5M21 13l-11 5M3 21h18" />
+    <circle cx="16.5" cy="6.5" r="2.5" fill="currentColor" />
+    <circle cx="7" cy="14" r="2.5" />
+  </Icon>
+)

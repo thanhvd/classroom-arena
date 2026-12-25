@@ -30,20 +30,23 @@ async function countFrames(page: Page) {
 }
 
 test.describe('lobby and stage', () => {
-  test('one card for the wheel, and nothing about other games', async ({ page }) => {
+  test('one card for each game that is ready, in their order, and nothing about other games', async ({ page }) => {
     await page.goto('/')
     const cards = page.locator('.games li')
-    await expect(cards).toHaveCount(1)
-    await expect(cards).toContainText('01 · May rủi')
-    await expect(cards).toContainText('Vòng quay gọi tên')
-    await expect(cards).toContainText('kim dừng ở ô nào thì mời em đó')
-    await expect(cards.locator('svg')).toBeVisible()
+    await expect(cards).toHaveCount(2)
+    for (const [i, texts] of [
+      ['01 · Đua tới đích', 'Đường bi xuống dốc', 'Bi nào chạm đích trước thì mời em đó'],
+      ['02 · May rủi', 'Vòng quay gọi tên', 'kim dừng ở ô nào thì mời em đó'],
+    ].entries()) {
+      for (const text of texts) await expect(cards.nth(i)).toContainText(text)
+      await expect(cards.nth(i).locator('svg')).toBeVisible()
+    }
     await expect(page.locator('.games')).not.toContainText(/sắp|chưa/i)
   })
 
   test('a card opens the stage without a turn, and the way back leads to the card', async ({ page }) => {
     await openStage(page, { 'Lớp 6A': [absent('Lê An'), ...twelve.slice(1)] }, { called: { 'Lớp 6A': [3] } })
-    await expect(page.getByRole('heading', { level: 1, name: '1. Vòng quay gọi tên' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: '2. Vòng quay gọi tên' })).toBeVisible()
     await expect(stage(page).root).toContainText('Lớp 6A · Có thể gọi 10/12 em (vắng 1)')
     await expect(stage(page).picture).toHaveAccessibleName('Vòng quay gọi tên: 10 em')
     await expect(stage(page).start).toBeFocused()
