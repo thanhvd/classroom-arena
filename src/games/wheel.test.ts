@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { Player, Scene } from '../games'
-import { recorder, somePlayers } from './recorder'
+import { recorder, seededRandom, somePlayers } from './recorder'
 import { FAINT, wheel } from './wheel'
 
 /** The names on the wheel: angles are found from the picture, not from the code of the wheel. */
@@ -137,6 +137,29 @@ test('the live name is that of the sector at the pointer at any time', () => {
     const { number, off } = atPointer(scene, time, 35)
     if (off < 0.499) expect(parseInt(scene.label!(time))).toBe(number)
   }
+})
+
+test.each([8, 15, 20])('at the text before the stop nobody can say how far the wheel still turns (%i seconds)', (seconds) => {
+  const { random } = Math
+  Math.random = seededRandom(seconds)
+  const players = somePlayers(12)
+  const turns = 600
+  /** How often the wheel stops this many sectors after the one that is at the pointer when the text comes. */
+  const further = Array<number>(12).fill(0)
+  for (let turn = 0; turn < turns; turn++) {
+    const winner = players[Math.floor(Math.random() * 12)]!
+    const scene = wheel.prepare(players, [winner], seconds)
+    const [slow, stop] = scene.beats.slice(-2) as [Scene['beats'][number], Scene['beats'][number]]
+    expect(slow.text).toContain('Chậm dần')
+    further[(parseInt(scene.label!(slow.at)) - winner.number + 12) % 12]!++
+    // Time for the first text, and time for suspense.
+    expect(slow.at).toBeGreaterThan(seconds / 3)
+    expect(slow.at).toBeLessThan((seconds * 2) / 3)
+    expect(stop.at - slow.at).toBeGreaterThan(1.9)
+  }
+  Math.random = random
+  // With a fixed moment 52 to 84%. At 8 seconds the best guess is right in 17%, otherwise in 8%, which is chance.
+  expect(Math.max(...further) / turns).toBeLessThan(seconds === 8 ? 0.22 : 0.13)
 })
 
 test('it moves only forward and without jumps', () => {

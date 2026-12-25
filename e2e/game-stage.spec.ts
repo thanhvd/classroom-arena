@@ -43,7 +43,7 @@ test.describe('lobby and stage', () => {
       ['06 · Rõ sóng là mời', 'Vệ tinh gửi lời chào', 'Sóng của ai rõ 100% thì mời em đó'],
       ['07 · Reo là tới lượt', 'Đồng hồ chuyền tay', 'Đồng hồ reo ở chỗ ai thì mời em đó'],
       ['08 · Tới vạch là rơi', 'Cua máy gắp bóng', 'bóng còn lại của ai thì mời em đó'],
-      ['09 · May rủi', 'Vòng quay gọi tên', 'kim dừng ở ô nào thì mời em đó'],
+      ['09 · Kim chỉ là mời', 'Vòng quay gọi tên', 'kim dừng ở ô nào thì mời em đó'],
       ['10 · Bơi về bến', 'Bầy vịt về bến', 'Vịt nào cập bến trước thì mời em đó'],
     ].entries()) {
       for (const text of texts) await expect(cards.nth(i)).toContainText(text)
@@ -250,11 +250,12 @@ test.describe('a turn', () => {
       await drawer(page).close.click()
       await card(page).click()
       await stage(page).start.click()
-      await run(page, seconds * 500)
+      // The text comes at a moment that is left to chance, always between a third and two thirds of the turn.
+      await run(page, seconds * 330)
       await expect(stage(page).banner).not.toContainText('Chậm dần')
-      await run(page, seconds * 100)
+      await run(page, seconds * 340)
       await expect(stage(page).banner).toContainText('Chậm dần')
-      await run(page, seconds * 400 - 150)
+      await run(page, seconds * 330 - 150)
       await expect(result(page).root).toHaveCount(0)
       await run(page, 350)
       await expect(result(page).root).toBeVisible()

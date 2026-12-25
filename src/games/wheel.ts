@@ -5,8 +5,13 @@ import { font, smooth } from './tools'
 const CIRCLE = 2 * Math.PI
 /** Share of a stop that the wheel stands still, by number of winners. At 8 seconds about 1 second. */
 const REST = [0.15, 0.3, 0.375]
-/** From this share of a spin on the wheel is slow enough for suspense. */
-const SLOW = 0.6
+/**
+ * How far the wheel still turns when the text asks who it will be, in whole turns. Drawn by chance, over a whole turn if
+ * the spin is long enough, so that the class cannot learn how many sectors after the text the wheel stops.
+ */
+const REMAINING = [0.1, 1.1] as const
+/** The earliest and the latest share of a spin for this text in short spins. */
+const SLOW = [0.4, 0.6] as const
 /** Above this many students a sector has room for the given name only. */
 const MAX_SHORT_NAMES = 20
 /**
@@ -30,7 +35,7 @@ const NAME_INNER = 0.18
 export const wheel: Game = {
   id: 'wheel',
   title: 'Vòng quay gọi tên',
-  tag: 'May rủi',
+  tag: 'Kim chỉ là mời',
   description:
     'Mỗi em có một ô bằng nhau. Bấm nút hoặc vuốt cho vòng quay chạy; kim dừng ở ô nào thì mời em đó.',
   Icon: WheelIcon,
@@ -85,7 +90,11 @@ export const wheel: Game = {
       const start = i * part
       const only = winners.length === 1
       const last = i === winners.length - 1
-      const slow = { at: start + SLOW * spin, text: 'Chậm dần… Ai đây?', urgent: true }
+      const way = (stops[i + 1]! - stops[i]!) / CIRCLE
+      const [most, least] = SLOW.map((share) => way * (1 - travelled(share))) as [number, number]
+      const [low, high] = [Math.min(REMAINING[0], least), Math.min(REMAINING[1], most)]
+      const asked = shareBefore((low + Math.random() * (high - low)) / way)
+      const slow = { at: start + asked * spin, text: 'Chậm dần… Ai đây?', urgent: true }
       return [
         { at: start, text: only ? 'Vòng quay đang chạy…' : `Quay tìm em ${ORDER[i]}…` },
         ...(last ? [slow] : []),
@@ -136,14 +145,20 @@ export const wheel: Game = {
   },
 }
 
+/** Share of the time in which the wheel becomes faster. */
+const START = 0.1
+// Areas under a speed that rises evenly to 1 and then falls with the square of the rest.
+const SLOWING = (1 - START) / 3
+const WHOLE = START / 2 + SLOWING
+
 /** Share of the way after a share of the time: a short start, then slower and slower. */
 function travelled(share: number) {
-  const start = 0.1
-  // Areas under a speed that rises evenly to 1 and then falls with the square of the rest.
-  const whole = start / 2 + (1 - start) / 3
-  if (share < start) return (share * share) / (2 * start) / whole
-  return 1 - (((1 - start) / 3) * ((1 - share) / (1 - start)) ** 3) / whole
+  if (share < START) return (share * share) / (2 * START) / WHOLE
+  return 1 - (SLOWING * ((1 - share) / (1 - START)) ** 3) / WHOLE
 }
+
+/** Share of the time after which this share of the way is left, while the wheel slows down. */
+const shareBefore = (rest: number) => 1 - (1 - START) * Math.cbrt((rest * WHOLE) / SLOWING)
 
 function mod(a: number, n: number) {
   return ((a % n) + n) % n

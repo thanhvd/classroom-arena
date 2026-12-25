@@ -106,7 +106,9 @@ test.describe('sound', () => {
     expect(story).toHaveLength(2 + 1) // two calm texts, and one tone of the result has the same pitch
     expect(story[0]).toBeLessThan(0.2)
     expect(Math.abs(story[1]! - 6.8)).toBeLessThan(0.2)
-    expect(at(URGENT)[0]).toBeGreaterThan(4)
+    // Left to chance, between a third and two thirds of the turn.
+    expect(at(URGENT)[0]).toBeGreaterThan(2.6)
+    expect(at(URGENT)[0]).toBeLessThan(5.4)
     expect(at(TICK).length).toBeGreaterThan(20)
     expect(Math.max(...at(TICK))).toBeLessThan(6.85) // none while the wheel stands still
     expect(at(RESULT)).toHaveLength(1)

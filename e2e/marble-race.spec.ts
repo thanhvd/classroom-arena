@@ -84,8 +84,8 @@ for (const [width, height, textSize] of [[320, 640, 100], [320, 640, 150], [568,
   })
 }
 
-// With this seed the race is always the same one. For 3 and for 60 students these gave the highest values that were
-// measured, before the race was made calmer; for 4, the hardest class, it is the worst of 90 races of today.
+// With this seed the race is always the same one. The seeds gave the highest values with earlier forms of the race. Since
+// the marbles jump out of the tray these give at most 0.13, and 64 other turns at most 0.18, that one with 60 students.
 // The limit is 0.25. Where it is 0.2, the reserve is for the other races that chance makes.
 for (const [count, theme, width, height, seed, limit] of [
   [3, 'light', 1920, 1080, 104, 0.2], [4, 'light', 1920, 1080, 1026, 0.25], [12, 'dark', 1280, 720, 101, 0.2],

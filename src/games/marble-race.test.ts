@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { Player, Scene } from '../games'
-import { courseFor, FRAME, LIMIT, marbleRace, OPENING, runRace, WIDTH, type Course, type Race } from './marble-race'
+import { courseFor, FRAME, LIMIT, marbleRace, OPENING, runRace, startPlace, WIDTH, type Course, type Race } from './marble-race'
 import { recorder, seededRandom, somePlayers, type Drawn } from './recorder'
 
 // The same races on every computer. Each test begins with its own seed.
@@ -140,10 +140,12 @@ describe('nothing tells the result early', () => {
         const { drawn } = look(scene, time)
         expect(onBoard(scene, players, time)).toEqual([])
         // All that is drawn around the number of a marble or begins there: ball, ring and trail.
+        // In the crowd the corner of the box around a circle, or the middle of a trail, can be at another marble by chance.
+        const anchors = (one: Drawn) => (one.points.length === 4 ? [middle(one)] : one.points.length === 3 ? [one.points[0]!] : [middle(one), one.points[0]!])
         const looks = onCourse(scene, time).map(({ x, y, size, text }) => {
           const own = players[Number(text) - 1]!.color
           return `${size} ` + drawn
-            .filter((one) => one.kind !== 'text' && [middle(one), one.points[0]!].some(([ax, ay]) => Math.hypot(ax - x, ay - y) < size * 0.1))
+            .filter((one) => one.kind !== 'text' && anchors(one).some(([ax, ay]) => Math.hypot(ax - x, ay - y) < size * 0.1))
             .map((one) => {
               // A trail is as long as the marble is fast, so only its width counts.
               const wide = one.points.length === 4 ? (one.box.right - one.box.left).toFixed(3) : 'trail'
@@ -156,8 +158,10 @@ describe('nothing tells the result early', () => {
         const dots = drawn.filter(isDot)
         expect(dots.map(({ color }) => color)).toEqual(players.map(({ color }) => color))
         expect(new Set(dots.map(({ box }) => (box.right - box.left).toFixed(3))).size).toBe(1)
-        // Two marbles can be in one place while they change places.
-        if (time > 1.1 || time === 0) expect(new Set(looks).size).toBe(1)
+        // Two marbles can be in one place while they change places, and while they jump out of the tray.
+        const places = onCourse(scene, time)
+        const alone = looks.filter((_, i) => places.every(({ x, y, size }, j) => i === j || Math.hypot(x - places[i]!.x, y - places[i]!.y) > size * 0.2))
+        if (time > 1.1 || time === 0) expect(new Set(time < 2.1 ? alone : looks).size).toBe(1)
       }
     }
   })
@@ -173,6 +177,46 @@ describe('nothing tells the result early', () => {
       )
     })
     expect(pictures[0]).toEqual(pictures[1])
+  })
+
+  // Shares of the old races, in which the crowd rolled down as it stood, are in brackets.
+  test('the place above the gate says little about who will be first, second or third', () => {
+    vi.restoreAllMocks() // A spy would remember millions of calls.
+    const { random } = Math
+    Math.random = seededRandom(1)
+    /** Where the first three of many races began: how often in one of these places, for each of the three. */
+    const races = (count: number, rounds: number) => {
+      const starts = Array.from({ length: count }, (_, i) => startPlace(i, count))
+      const seen = Array.from({ length: rounds }, () => {
+        const { order, places } = runRace(courseFor(8), count, 3, 0)
+        return order.map((i) => starts.findIndex(([x, y]) => Math.hypot(x - places[i * 2]!, y - places[i * 2 + 1]!) < 0.01))
+      })
+      expect(seen.flat()).not.toContain(-1)
+      return (isIn: (place: number) => boolean) => [0, 1, 2].map((rank) => seen.filter((places) => isIn(places[rank]!)).length / rounds)
+    }
+    const left = (count: number) => (place: number) => startPlace(place, count)[0] < WIDTH / 2 - 0.01
+    const [twelve, many, most] = [races(12, 300), races(35, 240), races(60, 200)]
+
+    expect(Math.min(...twelve(left(12)))).toBeGreaterThan(0.4) // [0.30]
+    expect(Math.max(...twelve(left(12)))).toBeLessThan(0.6)
+    for (let place = 0; place < 12; place++) expect(Math.max(...twelve((one) => one === place)), `${place}`).toBeLessThan(0.15) // [0.19]
+    // The outer places of the first two rows. A fair share is 11% of 35, and 7% of 60.
+    const outer = (place: number) => [0, 14, 15, 29].includes(place)
+    expect(Math.max(...many(outer))).toBeLessThan(0.23) // [0.3]
+    expect(Math.min(...many((place) => place >= 30))).toBeGreaterThan(0.06) // [0.01], fair 0.14
+    expect(Math.max(...most(outer))).toBeLessThan(0.18) // [0.4]
+    expect(Math.max(...most((place) => place < 30))).toBeLessThan(0.7) // [0.88]
+    for (const share of [many, most]) {
+      const count = share === many ? 35 : 60
+      const middle = count === 35 ? share((place) => startPlace(place, 35)[0] === WIDTH / 2).map((one) => one / 2) : [0, 0, 0]
+      share(left(count)).forEach((one, rank) => expect(Math.abs(one + middle[rank]! - 0.5)).toBeLessThan(0.12)) // [0.26]
+    }
+    Math.random = random
+  })
+
+  test('a marble that comes first in the simulation has no fixed place', () => {
+    const first = Array.from({ length: 12 }, () => runRace(courseFor(8), 12, 1, 0).places[0])
+    expect(new Set(first).size).toBeGreaterThan(4)
   })
 
   test('ticks are hits of whoever is in front', () => {
@@ -261,7 +305,7 @@ describe('the race', () => {
         for (let frame = 0; frame <= last; frame++) {
           const time = frame * FRAME
           const [x, y] = at(frame, i)
-          if (!(x >= 0.499 && x <= WIDTH - 0.499 && y >= -6 && y <= course.finish + 0.2)) throw new Error(`left the course at ${x}, ${y}`)
+          if (!(x >= 0.499 && x <= WIDTH - 0.499 && y >= startPlace(count - 1, count)[1] - 1.08 && y <= course.finish + 0.2)) throw new Error(`left the course at ${x}, ${y}`)
           if (y > course.finish - 0.4 && Math.abs(x - WIDTH / 2) > OPENING - 0.6) throw new Error(`beside the opening at ${x}, ${y}`)
           if (Math.hypot(x - stayX, y - stayY) > 1.5) [stayX, stayY, since] = [x, y, time]
           else if (y < course.bumpers - 3) longest = Math.max(longest, time - since)
@@ -313,8 +357,8 @@ describe('the race', () => {
     expect(Math.random).toHaveBeenCalledTimes(courseShuffles)
   })
 })
-/** Random numbers that the order of the parts of a course takes. */
-const courseShuffles = 4
+/** Random numbers that a course takes: four for the order of its parts, one for the way its windmills turn. */
+const courseShuffles = 5
 
 describe('what the class can follow', () => {
   test('every student is a marble with a number, before and after the marbles have changed places', () => {

@@ -496,6 +496,26 @@ describe('the island', () => {
     }
   })
 
+  test('no label "An toàn" is cut off at an edge, on any screen and with large text', () => {
+    for (const count of [5, 12, 35, 60]) {
+      for (let seed = 0; seed < 12; seed++) {
+        const { scene } = planned(count, 1 + (seed % 3), 8, seed)
+        for (const [width, height, textScale] of [[1264, 566, 1], [1264, 540, 1.5], [1384, 890, 1], [1384, 890, 1.5], [900, 1500, 1.5], [374, 640, 1.25], [310, 180, 1.25]] as const) {
+          let labels = 0
+          for (let time = 0.4; time <= scene.seconds; time += 0.27) {
+            for (const { box, alpha } of look(scene, time, [width, height], textScale).safe) {
+              if (alpha === 0) continue
+              labels++
+              const cut = box.left < 0 || box.top < 0 || box.right > width || box.bottom > height
+              expect(cut, `${count} students, turn ${seed}, ${width} x ${height} at ${time}: ${JSON.stringify(box)}`).toBe(false)
+            }
+          }
+          expect(labels).toBeGreaterThan(0)
+        }
+      }
+    }
+  })
+
   test('the picture moves closer to the last zone, and the last ones stay in it until the parcel opens', () => {
     for (const count of [1, 2, 3, 4, 12, 60]) {
       const { scene, plan } = planned(count, 1, 8, count)

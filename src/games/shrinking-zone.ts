@@ -467,11 +467,11 @@ function drawIsland(view: View, players: Player[], turn: Turn | null, time: numb
     const write = (words: string, x: number, y: number, size: number, room: number) => {
       ctx.font = font(size)
       const half = Math.min(ctx.measureText(words).width, room) / 2 + 3
-      fitText(ctx, words, Math.min(Math.max(x, half), width - half), y, size, room)
+      fitText(ctx, words, Math.min(Math.max(x, half), width - half), Math.min(y, height - size / 2 - 3), size, room)
     }
     ctx.fillStyle = color('on-board')
     for (const { player, x, y, speed, last, safe } of onMap) {
-      if (x < 0 || x > width) continue
+      if (x < 0 || x > width || y < 0 || y > height) continue
       // While the picture moves closer all texts grow and move, and would flash.
       ctx.globalAlpha = clearAt(speed) * (last < 0 ? away : (1 - 2 * closer) ** 2)
       // In the corners there is less room, because of the signs.

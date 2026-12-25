@@ -46,8 +46,7 @@ export const marbleRace: Game = {
   Icon: MarblesIcon,
 
   prepare(players, winners, seconds) {
-    const rows = Math.ceil(players.length / 15)
-    const top = -rows * 1.12 - 1.2
+    const top = topFor(players.length)
     if (winners.length === 0) {
       const course = courseFor(seconds)
       return {
@@ -611,6 +610,14 @@ const TOP_SPEED = 13
  * gets away is alone in the picture, and the class knows the end long before the finish.
  */
 const LEAD = 2
+/**
+ * When the gate opens the marbles jump out of the tray in all directions, and this long over each other. Otherwise the
+ * class could tell from the place of a marble above the gate how good its chance is, because the first row and the
+ * outer places won far more often than others.
+ */
+const TUMBLE = 0.7
+/** Highest speed at the start, to the side and up or down. TOP_SPEED cuts it. */
+const [JUMP_X, JUMP_Y] = [24, 14]
 /** Half the width of the opening at the finish. */
 export const OPENING = 1.7
 /** After a marble has crossed the line, the finish stays closed this long, so that the class can tell places apart. */
@@ -687,11 +694,13 @@ export function courseFor(seconds: number): Course {
   const more = [...shuffled([turners, pegs, bars]), shuffled([turners, pegs, mill])[0]!]
   if (seconds > 8) parts.push(...more.slice(0, seconds > 15 ? 4 : 2))
   const pieces: Piece[] = []
+  // Windmills turn either way, because each way is better for one side. At rest they look the same.
+  const way = Math.random() < 0.5 ? 1 : -1
   let y = 0
   let millAt = 0
   for (const [height, part] of parts) {
     if (part === mill[1]) millAt ||= y
-    pieces.push(...part(y))
+    pieces.push(...part(y).map((piece) => ({ ...piece, spin: way * piece.spin })))
     y += height
   }
   pieces.push(...bumperField(y + 1))
@@ -705,6 +714,9 @@ export function startPlace(i: number, count: number): [number, number] {
   const step = Math.min(Math.max(16.8 / inRow, 1.12), 2.4) // names need room between a few marbles
   return [MIDDLE + ((i % 15) - (inRow - 1) / 2) * step, -0.75 - row * 1.12]
 }
+
+/** The upper edge of the picture before the start, a little above the last row. */
+const topFor = (count: number) => -Math.ceil(count / 15) * 1.12 - 1.2
 
 export interface Hit {
   frame: number
@@ -728,15 +740,17 @@ export interface Race {
 export function runRace(course: Course, count: number, needed: number, after: number): Race {
   const [x, y, vx, vy] = [0, 0, 0, 0].map(() => new Float64Array(count)) as [Float64Array, Float64Array, Float64Array, Float64Array]
   const done = new Uint8Array(count)
-  for (let i = 0; i < count; i++) {
-    ;[x[i], y[i]] = startPlace(i, count) as [number, number]
-    vx[i] = (Math.random() - 0.5) * 3
-    vy[i] = Math.random() * 2
-  }
+  // When two reach the finish at once, the one with the lower index is first. So it must not follow from the place.
+  shuffled(Array.from({ length: count }, (_, i) => i)).forEach((place, i) => {
+    ;[x[i], y[i]] = startPlace(place, count) as [number, number]
+    vx[i] = (Math.random() - 0.5) * 2 * JUMP_X
+    vy[i] = (Math.random() - 0.5) * 2 * JUMP_Y
+  })
   // Which pieces a marble can touch, by its height.
   const near: Piece[][] = Array.from({ length: Math.ceil(course.finish) + 2 }, (_, row) =>
     course.pieces.filter((piece) => Math.abs(piece.y - row - 0.5) < piece.half + piece.radius + RADIUS + 0.6),
   )
+  const top = topFor(count) + RADIUS
   const places = new Float32Array(Math.ceil((LIMIT + FALL + after) / FRAME) * count * 2)
   const [order, finished, hits]: [number[], number[], Hit[]] = [[], [], []]
   let frames = 0
@@ -761,14 +775,14 @@ export function runRace(course: Course, count: number, needed: number, after: nu
       if (done[i]) continue
       const ahead = Math.min(Math.max((y[i]! - pack - LEAD) / LEAD, 0), 1)
       vy[i] = vy[i]! + GRAVITY * (1 - 0.6 * ahead) * STEP
-      const slower = Math.min(1 - DRAG * (1 + 2 * ahead) * STEP, TOP_SPEED / Math.hypot(vx[i]!, vy[i]!))
+      const slower = Math.min(1 - DRAG * (1 + 2 * ahead) * STEP, TOP_SPEED / Math.sqrt(vx[i]! ** 2 + vy[i]! ** 2)) // hypot takes much longer
       vx[i] = vx[i]! * slower
       vy[i] = vy[i]! * slower
       x[i] = x[i]! + vx[i]! * STEP
       y[i] = y[i]! + vy[i]! * STEP
     }
 
-    if (solid) {
+    if (solid && time >= TUMBLE) {
       for (let i = 1; i < count; i++) {
         if (done[i]) continue
         for (let j = 0; j < i; j++) {
@@ -807,7 +821,7 @@ export function runRace(course: Course, count: number, needed: number, after: nu
       }
       if (x[i]! < RADIUS) [x[i], vx[i]] = [RADIUS, Math.abs(vx[i]!) * 0.5]
       if (x[i]! > WIDTH - RADIUS) [x[i], vx[i]] = [WIDTH - RADIUS, -Math.abs(vx[i]!) * 0.5]
-      if (y[i]! < -6) [y[i], vy[i]] = [-6, 0]
+      if (y[i]! < top) [y[i], vy[i]] = [top, Math.abs(vy[i]!) * 0.5]
       if (!closed && y[i]! >= course.finish && time >= open) {
         done[i] = 1
         order.push(i)
@@ -834,7 +848,7 @@ export function runRace(course: Course, count: number, needed: number, after: nu
       wallX = -spin * along * ay
       wallY = spin * along * ax
     }
-    const apart = Math.hypot(dx, dy)
+    const apart = Math.sqrt(dx * dx + dy * dy)
     if (apart >= reach || apart === 0) return 0
     const [nx, ny] = [dx / apart, dy / apart]
     x[i] = x[i]! + nx * (reach - apart)
