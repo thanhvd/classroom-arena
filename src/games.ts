@@ -1,4 +1,5 @@
 import type { ComponentType } from 'preact'
+import { cardPack } from './games/card-pack'
 import { clawMachine } from './games/claw-machine'
 import { crewVote } from './games/crew-vote'
 import { duckRace } from './games/duck-race'
@@ -105,4 +106,4 @@ export interface Game {
 }
 
 /** The games that are ready. The place in the list is the number on the card. */
-export const GAMES: Game[] = [marbleRace, shrinkingZone, crewVote, statues, passTheClock, clawMachine, wheel, duckRace]
+export const GAMES: Game[] = [marbleRace, shrinkingZone, cardPack, statues, crewVote, passTheClock, clawMachine, wheel, duckRace]

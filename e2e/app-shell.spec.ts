@@ -189,7 +189,7 @@ test('at 320 px every control lies inside the viewport and has a name', async ({
     )
     expect(Math.max(...widths)).toBeLessThanOrEqual(320)
   }
-  await check('main', 16) // class selector, 3 turn sizes, theme, sound, fullscreen, settings, 8 games
+  await check('main', 17) // class selector, 3 turn sizes, theme, sound, fullscreen, settings, 9 games
   await lobby(page).settings.click()
   await classTab(page).designation.click()
   // Close, 3 tabs, class selector and 3 buttons, name list and 3 buttons, 35 students, everyone

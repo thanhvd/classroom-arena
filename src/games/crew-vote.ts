@@ -1,6 +1,6 @@
 import type { Beat, Cue, Game, Player, View } from '../games'
 import { VoteIcon } from '../icons'
-import { drawSign, fitText, font, shuffled, smooth } from './tools'
+import { drawSign, drawStar, fitText, font, shuffled, smooth } from './tools'
 
 // Times are in seconds of the turn.
 
@@ -457,18 +457,4 @@ function drawRobot({ ctx, color }: View, x: number, y: number, size: number, up:
   }
   ctx.fillRect(-7, 2, 14, 2.5)
   ctx.restore()
-}
-
-function drawStar({ ctx, color, fillText }: View, x: number, y: number, size: number, text: string) {
-  ctx.fillStyle = color('beak')
-  ctx.beginPath()
-  for (let i = 0; i < 10; i++) {
-    const [angle, far] = [(i * Math.PI) / 5 - Math.PI / 2, i % 2 ? size * 0.62 : size]
-    ctx.lineTo(x + Math.cos(angle) * far, y + Math.sin(angle) * far)
-  }
-  ctx.fill()
-  if (!text) return
-  ctx.fillStyle = color('ink')
-  ctx.font = font(size * 0.8, 800)
-  fillText(text, x, y + size * 0.06)
 }

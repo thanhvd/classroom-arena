@@ -33,16 +33,17 @@ test.describe('lobby and stage', () => {
   test('one card for each game that is ready, in their order, and nothing about other games', async ({ page }) => {
     await page.goto('/')
     const cards = page.locator('.games li')
-    await expect(cards).toHaveCount(8)
+    await expect(cards).toHaveCount(9)
     for (const [i, texts] of [
       ['01 · Đua tới đích', 'Đường bi xuống dốc', 'Bi nào chạm đích trước thì mời em đó'],
       ['02 · Ở lại cuối cùng', 'Vòng tròn trên đảo', 'ai còn ở lại sau cùng thì mời em đó'],
-      ['03 · Phiếu nhân đôi', 'Robot bỏ phiếu', 'ai nhiều phiếu nhất thì mời em đó'],
+      ['03 · Đoán dần ra tên', 'Gói thẻ ba manh mối', 'thẻ ghi tên ai thì mời em đó'],
       ['04 · Bướm đậu là mời', 'Đèn đỏ hóa tượng', 'đậu lên vai ai thì mời em đó'],
-      ['05 · Reo là tới lượt', 'Đồng hồ chuyền tay', 'Đồng hồ reo ở chỗ ai thì mời em đó'],
-      ['06 · Tới vạch là rơi', 'Cua máy gắp bóng', 'bóng còn lại của ai thì mời em đó'],
-      ['07 · May rủi', 'Vòng quay gọi tên', 'kim dừng ở ô nào thì mời em đó'],
-      ['08 · Bơi về bến', 'Bầy vịt về bến', 'Vịt nào cập bến trước thì mời em đó'],
+      ['05 · Phiếu nhân đôi', 'Robot bỏ phiếu', 'ai nhiều phiếu nhất thì mời em đó'],
+      ['06 · Reo là tới lượt', 'Đồng hồ chuyền tay', 'Đồng hồ reo ở chỗ ai thì mời em đó'],
+      ['07 · Tới vạch là rơi', 'Cua máy gắp bóng', 'bóng còn lại của ai thì mời em đó'],
+      ['08 · May rủi', 'Vòng quay gọi tên', 'kim dừng ở ô nào thì mời em đó'],
+      ['09 · Bơi về bến', 'Bầy vịt về bến', 'Vịt nào cập bến trước thì mời em đó'],
     ].entries()) {
       for (const text of texts) await expect(cards.nth(i)).toContainText(text)
       await expect(cards.nth(i).locator('svg')).toBeVisible()
@@ -52,7 +53,7 @@ test.describe('lobby and stage', () => {
 
   test('a card opens the stage without a turn, and the way back leads to the card', async ({ page }) => {
     await openStage(page, { 'Lớp 6A': [absent('Lê An'), ...twelve.slice(1)] }, { called: { 'Lớp 6A': [3] } })
-    await expect(page.getByRole('heading', { level: 1, name: '7. Vòng quay gọi tên' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: '8. Vòng quay gọi tên' })).toBeVisible()
     await expect(stage(page).root).toContainText('Lớp 6A · Có thể gọi 10/12 em (vắng 1)')
     await expect(stage(page).picture).toHaveAccessibleName('Vòng quay gọi tên: 10 em')
     await expect(stage(page).start).toBeFocused()

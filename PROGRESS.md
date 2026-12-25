@@ -21,8 +21,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 13 | add-game-claw-machine (08) | **done** | 808 unit, 607 browser | With 4 students, 3 drawn, 20 s on a 4:3 screen the flash share reaches 0.222 (limit 0.25). Not checked: a real projector or phone, sound by ear, Firefox, Safari |
 | 14 | add-game-pass-the-bomb (07) | **done** | 897 unit, 635 browser | With an alarm clock instead of a bomb. At a corner of the table a neighbor can be nearer to the clock; a line shows the holder. Not checked: a real projector or phone, how the ring sounds, Firefox, Safari |
 | 15 | add-game-red-light (04) | **done** | 1021 unit, 665 browser | A game of statues. In classes of 13 or more the numbers are faint for 1 to 3 s while the class runs. Highest flash share measured 0.173 (60 students). Not checked: a real projector or phone, how the giggle sounds, Firefox, Safari |
-| 16 | add-game-card-pack (03) | building | | |
-| 17 | add-game-radar (06) | waiting | | |
+| 16 | add-game-card-pack (03) | **done** | 1112 unit, 694 browser | At 8 seconds with three cards a round of clues lasts 1.28 s. On a phone the titles of the clues are 9 to 10 px with three cards. An entry without a family name such as "Văn An" shows "VĂN" as family name. Not checked: a native speaker's opinion on the texts, a real projector or phone, sound by ear, Firefox, Safari |
+| 17 | add-game-radar (06) | building | | |
 | - | Parity audit (Stage E) | waiting | | |
 
 ## Decisions made by the orchestrator
@@ -61,6 +61,10 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 2026-12-26 | Statues: in classes of 13 or more the numbers are at 15% while the class runs across the line (1 to 3 s) | At 40% or more, 60 students are above the flash limit, also in a 20 s turn. Color and disc can be followed, and the number is back at the stop |
 | 2026-12-26 | Review 15: S1, S2 and minor point 1 are fixed. Left: 2 (runners overlap for a moment) and 3 ("Hì hì!" is small) | Point 1: a circle, a triangle and an octagon one after the other could recall the TV series, so "SẴN SÀNG" has no shape. Ring, sign and wobble say the same as "Hì hì!" |
 | 2026-12-26 | CI runs the browser tests on three machines at the same time. The time limit of 15 minutes stays | With 665 tests one machine reached the limit, and the game of statues was not deployed. All three must pass before a deployment |
+| 2026-12-26 | Card pack: a clue may show what it says, and nothing more. Results that agree in all clues shown so far give equal pictures, sounds and texts | In this game the way to the name is the reveal itself. Counts hold for all clues so far, so they never rise (DEF-010) |
+| 2026-12-26 | The levels belong to the pack only, with own names and stars. Nothing about worth, luck or buying | No student is "common" or "rare" |
+| 2026-12-26 | In the lobby the statues come before the crew vote | The original has them as 04 and 05; they were listed the wrong way round |
+| 2026-12-26 | Review 16: S1 to S3 and minor points 1 to 3 are fixed. Left: 4 (a note in brackets after a name counts as part of the name) | Rare, and the count stays true for the letter shown |
 | 2026-12-25 | Red light, green light is told as a game of statues: a friendly thing from outside (a butterfly, a breeze) makes one statue wobble, and that student is invited. A lamp instead of a laser, nothing that recalls the TV series | Nobody is caught or blamed for a mistake; DEC-002 asks for own artwork |
 
 ## Carried over to later changes

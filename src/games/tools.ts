@@ -42,3 +42,29 @@ export function drawSign({ ctx, color }: View, name: string, left: number, midY:
   fitText(ctx, name, left + inset, midY, high * 0.55, wide - inset - high * 0.2)
   ctx.textAlign = 'center'
 }
+
+/** The largest size at which `count` cells fit, in units of the size, and how many are in a row. */
+export function fit(count: number, wide: number, high: number, cellWide: number, cellHigh: number) {
+  let best = { cols: 1, rows: 1, size: 0 }
+  for (let cols = 1; cols <= Math.max(count, 1); cols++) {
+    const rows = Math.max(Math.ceil(count / cols), 1)
+    const size = Math.min(wide / cols / cellWide, high / rows / cellHigh)
+    if (size > best.size) best = { cols, rows, size }
+  }
+  return best
+}
+
+/** A star with a word in it. `size` is its radius. */
+export function drawStar({ ctx, color, fillText }: View, x: number, y: number, size: number, text = '') {
+  ctx.fillStyle = color('beak')
+  ctx.beginPath()
+  for (let i = 0; i < 10; i++) {
+    const [angle, far] = [(i * Math.PI) / 5 - Math.PI / 2, i % 2 ? size * 0.62 : size]
+    ctx.lineTo(x + Math.cos(angle) * far, y + Math.sin(angle) * far)
+  }
+  ctx.fill()
+  if (!text) return
+  ctx.fillStyle = color('ink')
+  ctx.font = font(size * 0.8, 800)
+  fillText(text, x, y + size * 0.06)
+}

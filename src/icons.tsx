@@ -124,3 +124,11 @@ export const SignalIcon = () => (
     <circle cx="12" cy="17.5" r="1.8" />
   </Icon>
 )
+
+export const CardsIcon = () => (
+  <Icon>
+    <path d="M8 6l-4.5 1.5 4 12.5 3-1" />
+    <rect x="9" y="3" width="11.5" height="16" rx="1.5" />
+    <path d="M12.8 8.7a2 2 0 1 1 2.9 1.8c-.7.4-1 .8-1 1.6M14.7 15v.1" />
+  </Icon>
+)

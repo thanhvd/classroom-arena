@@ -1,6 +1,6 @@
 import type { Beat, Cue, Game, Player, View } from '../games'
 import { SignalIcon } from '../icons'
-import { drawSign, fitText, font, shuffled, smooth } from './tools'
+import { drawSign, fit, fitText, font, shuffled, smooth } from './tools'
 
 // Times are in seconds of the turn.
 
@@ -319,17 +319,6 @@ function drawField(view: View, players: Player[], turn: Turn | null, time: numbe
     ctx.fill()
     ctx.globalAlpha = 1
   }
-}
-
-/** The largest size at which `count` cells fit, in units of the size, and how many are in a row. */
-function fit(count: number, wide: number, high: number, cellWide: number, cellHigh: number) {
-  let best = { cols: 1, rows: 1, size: 0 }
-  for (let cols = 1; cols <= Math.max(count, 1); cols++) {
-    const rows = Math.max(Math.ceil(count / cols), 1)
-    const size = Math.min(wide / cols / cellWide, high / rows / cellHigh)
-    if (size > best.size) best = { cols, rows, size }
-  }
-  return best
 }
 
 /** Where everything is. `size` and `big` are the radius of a student on the way and of one of the four. */
