@@ -56,6 +56,11 @@ Source: REQ-001, MAP-02, DEC-002
 - **WHEN** the lobby is shown
 - **THEN** their cards have the numbers 1 to 9 in this order, and there is nothing about other games
 
+#### Scenario: Ten games are ready
+- **GIVEN** the marble race, the shrinking zone, the card pack, the game of statues, the crew vote, the satellite game, the clock game, the claw machine, the wheel and the duck race can be played
+- **WHEN** the lobby is shown
+- **THEN** their cards have the numbers 1 to 10 in this order, and there is nothing about other games
+
 ### Requirement: A card opens the stage of its game
 Choosing a card SHALL open the stage of that game with its number and title, the class, and how many students can be called. No turn SHALL start by itself.
 
@@ -315,3 +320,30 @@ Source: DEC-011, DEF-009, GAP-20
 #### Scenario: Screen with other pixels
 - **WHEN** the window moves to a screen with another pixel ratio, such as a projector
 - **THEN** the scene is drawn sharply there, also if its size and time do not change
+
+### Requirement: Nobody overlooks a game
+At 1920 x 1080 px all cards of the lobby SHALL be in view without scrolling at 100% text. On every screen on which the end of the list lies below the edge, a hint at the lower edge SHALL say that there are more games below, also when no card is in view yet. It SHALL disappear at the end of the list and while a control of the lobby has the keyboard focus, and MUST NOT keep a click from what lies below it.
+
+Source: REQ-001, DEC-011
+
+#### Scenario: All games on a large screen
+- **GIVEN** ten games are ready and a viewport of 1920 x 1080 px
+- **WHEN** the lobby is shown
+- **THEN** all ten cards are completely in view, and there is no hint
+
+#### Scenario: More games below the edge
+- **GIVEN** ten games are ready and a viewport of 1366 x 768, 1280 x 720, 1024 x 768 or 390 x 844 px, or of 568 x 320 px, 640 x 360 px with 150% text or 390 x 844 px with 200% text, on which no card is in view at first
+- **WHEN** the lobby is shown
+- **THEN** the hint is in view and nothing covers it
+- **WHEN** the teacher scrolls to the end
+- **THEN** the last card is completely in view, and the hint cannot be seen
+
+#### Scenario: Cards and the hint
+- **GIVEN** the hint is shown
+- **WHEN** the teacher clicks on a card where the hint covers it, or goes through the toolbar or from card to card with the keyboard
+- **THEN** the click opens the game, and with the keyboard the hint is hidden
+
+#### Scenario: Behind the open settings
+- **GIVEN** the end of the list is in view
+- **WHEN** the settings are open
+- **THEN** the page is as dark below the last card as beside it

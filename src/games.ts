@@ -5,6 +5,7 @@ import { crewVote } from './games/crew-vote'
 import { duckRace } from './games/duck-race'
 import { marbleRace } from './games/marble-race'
 import { passTheClock } from './games/pass-the-clock'
+import { satellite } from './games/satellite'
 import { shrinkingZone } from './games/shrinking-zone'
 import { statues } from './games/statues'
 import { wheel } from './games/wheel'
@@ -106,4 +107,4 @@ export interface Game {
 }
 
 /** The games that are ready. The place in the list is the number on the card. */
-export const GAMES: Game[] = [marbleRace, shrinkingZone, cardPack, statues, crewVote, passTheClock, clawMachine, wheel, duckRace]
+export const GAMES: Game[] = [marbleRace, shrinkingZone, cardPack, statues, crewVote, satellite, passTheClock, clawMachine, wheel, duckRace]

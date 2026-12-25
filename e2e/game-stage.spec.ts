@@ -33,17 +33,18 @@ test.describe('lobby and stage', () => {
   test('one card for each game that is ready, in their order, and nothing about other games', async ({ page }) => {
     await page.goto('/')
     const cards = page.locator('.games li')
-    await expect(cards).toHaveCount(9)
+    await expect(cards).toHaveCount(10)
     for (const [i, texts] of [
       ['01 · Đua tới đích', 'Đường bi xuống dốc', 'Bi nào chạm đích trước thì mời em đó'],
       ['02 · Ở lại cuối cùng', 'Vòng tròn trên đảo', 'ai còn ở lại sau cùng thì mời em đó'],
       ['03 · Đoán dần ra tên', 'Gói thẻ ba manh mối', 'thẻ ghi tên ai thì mời em đó'],
       ['04 · Bướm đậu là mời', 'Đèn đỏ hóa tượng', 'đậu lên vai ai thì mời em đó'],
       ['05 · Phiếu nhân đôi', 'Robot bỏ phiếu', 'ai nhiều phiếu nhất thì mời em đó'],
-      ['06 · Reo là tới lượt', 'Đồng hồ chuyền tay', 'Đồng hồ reo ở chỗ ai thì mời em đó'],
-      ['07 · Tới vạch là rơi', 'Cua máy gắp bóng', 'bóng còn lại của ai thì mời em đó'],
-      ['08 · May rủi', 'Vòng quay gọi tên', 'kim dừng ở ô nào thì mời em đó'],
-      ['09 · Bơi về bến', 'Bầy vịt về bến', 'Vịt nào cập bến trước thì mời em đó'],
+      ['06 · Rõ sóng là mời', 'Vệ tinh gửi lời chào', 'Sóng của ai rõ 100% thì mời em đó'],
+      ['07 · Reo là tới lượt', 'Đồng hồ chuyền tay', 'Đồng hồ reo ở chỗ ai thì mời em đó'],
+      ['08 · Tới vạch là rơi', 'Cua máy gắp bóng', 'bóng còn lại của ai thì mời em đó'],
+      ['09 · May rủi', 'Vòng quay gọi tên', 'kim dừng ở ô nào thì mời em đó'],
+      ['10 · Bơi về bến', 'Bầy vịt về bến', 'Vịt nào cập bến trước thì mời em đó'],
     ].entries()) {
       for (const text of texts) await expect(cards.nth(i)).toContainText(text)
       await expect(cards.nth(i).locator('svg')).toBeVisible()
@@ -51,9 +52,104 @@ test.describe('lobby and stage', () => {
     await expect(page.locator('.games')).not.toContainText(/sắp|chưa/i)
   })
 
+  // Whether a row ends at the edge depends on the font, so these ask only for what holds with any font.
+  const last = (page: Page) => page.locator('.games li').last().boundingBox()
+  /** Whether the hint is in view and on top. Clicks go through it, so it has to take them for a moment. */
+  const seesHint = (page: Page) =>
+    page.locator('.more-games').evaluate((hint: HTMLElement) => {
+      hint.style.pointerEvents = 'auto'
+      const { left, right, top, bottom } = hint.getBoundingClientRect()
+      const seen = top >= 0 && bottom <= innerHeight && document.elementFromPoint((left + right) / 2, (top + bottom) / 2) === hint
+      hint.style.pointerEvents = ''
+      return seen
+    })
+
+  test('at 1920 x 1080 all games are in view, and there is no hint', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    await page.goto('/')
+    const { y, height } = (await last(page))!
+    expect(y + height).toBeLessThanOrEqual(1080)
+    expect(await seesHint(page)).toBe(false)
+  })
+
+  for (const [width, height, textSize] of [
+    [1366, 768, 100], [1280, 720, 100], [1024, 768, 100], [390, 844, 100],
+    // Here no card at all is in view at first.
+    [568, 320, 100], [640, 360, 150], [390, 844, 200],
+  ] as const) {
+    test(`at ${width} x ${height} with ${textSize}% text a hint says that there are more games below, until the end is reached`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await page.goto('/')
+      await page.evaluate((size) => (document.documentElement.style.fontSize = `${size}%`), textSize)
+      const card = (await last(page))!
+      expect(card.y + card.height).toBeGreaterThan(height)
+      await expect(page.locator('.more-games')).toHaveText('↓ Còn trò chơi ở dưới')
+      expect(await seesHint(page)).toBe(true)
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+      const end = (await last(page))!
+      expect(end.y + end.height).toBeLessThanOrEqual(height)
+      expect(await seesHint(page)).toBe(false)
+    })
+  }
+
+  test('the hint covers no card with the focus, and a click goes through it', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    const cards = page.locator('.games li button')
+    // A card lies below the middle of the hint.
+    const hint = (await page.locator('.more-games').boundingBox())!
+    const at = { x: hint.x + hint.width / 2, y: hint.y + hint.height / 2 }
+    await cards.nth(4).evaluate((card, y) => scrollBy(0, card.getBoundingClientRect().top + card.clientHeight / 2 - y), at.y)
+    expect(await seesHint(page)).toBe(true)
+    await page.mouse.click(at.x, at.y)
+    await expect(page.getByRole('heading', { level: 1, name: /^5\. / })).toBeVisible()
+    await stage(page).back.click()
+    await expect(cards.nth(4)).toBeFocused()
+    // From here on with the keyboard: the hint gives way.
+    for (let i = 5; i < 10; i++) {
+      await page.keyboard.press('Tab')
+      await expect(cards.nth(i)).toBeFocused()
+      expect(await seesHint(page)).toBe(false)
+    }
+  })
+
+  test('the hint does not cover a control of the toolbar that has the keyboard focus', async ({ page }) => {
+    // On a phone the class selector is as wide as the toolbar. The lower edge is such that the hint lies on it.
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    const { y, height } = (await lobbyClass(page).boundingBox())!
+    await page.setViewportSize({ width: 390, height: Math.round(y + height / 2 + 26) })
+    const hint = (await page.locator('.more-games').boundingBox())!
+    expect(hint.y).toBeLessThan(y + height)
+    expect(hint.y + hint.height).toBeGreaterThan(y)
+    expect(await seesHint(page)).toBe(true)
+    await page.keyboard.press('Tab')
+    await expect(lobbyClass(page)).toBeFocused()
+    expect(await seesHint(page)).toBe(false)
+  })
+
+  for (const [width, height, theme] of [[1920, 1080, 'light'], [1920, 1080, 'dark'], [1366, 768, 'light']] as const) {
+    test(`behind the open settings the page is equally dark below the last card (${width} x ${height}, ${theme})`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await openWithSaved(page, withClasses({ 'Lớp 6A': twelve }, { settings: { theme } }))
+      await lobby(page).settings.click()
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+      await page.evaluate(() => Promise.all(document.getAnimations().map(({ finished }) => finished)))
+      const list = (await page.locator('.games ul').boundingBox())!
+      // Left of the settings: below the list, where the hint has its place, and beside that.
+      const color = (x: number) => page.screenshot({ clip: { x, y: list.y + list.height + 20, width: 10, height: 10 } })
+      expect((await color(list.x + 40)).equals(await color(list.x - 20))).toBe(true)
+      // And it is darker than without the settings.
+      const dark = await color(list.x - 20)
+      await drawer(page).close.click()
+      await expect(drawer(page).root).toHaveCount(0)
+      expect(dark.equals(await color(list.x - 20))).toBe(false)
+    })
+  }
+
   test('a card opens the stage without a turn, and the way back leads to the card', async ({ page }) => {
     await openStage(page, { 'Lớp 6A': [absent('Lê An'), ...twelve.slice(1)] }, { called: { 'Lớp 6A': [3] } })
-    await expect(page.getByRole('heading', { level: 1, name: '8. Vòng quay gọi tên' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: '9. Vòng quay gọi tên' })).toBeVisible()
     await expect(stage(page).root).toContainText('Lớp 6A · Có thể gọi 10/12 em (vắng 1)')
     await expect(stage(page).picture).toHaveAccessibleName('Vòng quay gọi tên: 10 em')
     await expect(stage(page).start).toBeFocused()
@@ -73,7 +169,7 @@ test.describe('lobby and stage', () => {
     const target = (await stage(page).start.boundingBox())!
     await stage(page).back.click()
     await card(page).evaluate((element, y) => {
-      element.style.cssText = `position: fixed; left: 0; top: ${y}px; height: 60px; overflow: hidden`
+      element.style.cssText = `position: fixed; left: 0; top: ${y}px; height: 60px; overflow: hidden; z-index: 3`
     }, target.y)
     await page.mouse.dblclick(target.x + target.width / 2, target.y + target.height / 2)
     await expect(stage(page).start).toBeVisible()

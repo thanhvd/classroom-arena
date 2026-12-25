@@ -132,3 +132,11 @@ export const CardsIcon = () => (
     <path d="M12.8 8.7a2 2 0 1 1 2.9 1.8c-.7.4-1 .8-1 1.6M14.7 15v.1" />
   </Icon>
 )
+
+export const SatelliteIcon = () => (
+  <Icon>
+    <rect x="9" y="4" width="6" height="7" rx="1.5" />
+    <path d="M9 7.5H7M15 7.5h2M2 5h5v5H2zM17 5h5v5h-5zM12 11v2.5" />
+    <path d="M9.5 16a3.6 3.6 0 0 1 5 0M6.5 19.5a7.8 7.8 0 0 1 11 0" />
+  </Icon>
+)

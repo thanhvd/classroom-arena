@@ -22,8 +22,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 14 | add-game-pass-the-bomb (07) | **done** | 897 unit, 635 browser | With an alarm clock instead of a bomb. At a corner of the table a neighbor can be nearer to the clock; a line shows the holder. Not checked: a real projector or phone, how the ring sounds, Firefox, Safari |
 | 15 | add-game-red-light (04) | **done** | 1021 unit, 665 browser | A game of statues. In classes of 13 or more the numbers are faint for 1 to 3 s while the class runs. Highest flash share measured 0.173 (60 students). Not checked: a real projector or phone, how the giggle sounds, Firefox, Safari |
 | 16 | add-game-card-pack (03) | **done** | 1112 unit, 694 browser | At 8 seconds with three cards a round of clues lasts 1.28 s. On a phone the titles of the clues are 9 to 10 px with three cards. An entry without a family name such as "Văn An" shows "VĂN" as family name. Not checked: a native speaker's opinion on the texts, a real projector or phone, sound by ear, Firefox, Safari |
-| 17 | add-game-radar (06) | building | | |
-| - | Parity audit (Stage E) | waiting | | |
+| 17 | add-game-radar (06) | **done** | 1220 unit, 735 browser | A friendly satellite; also the lobby with ten cards. At 15 s with one cloud a single try can last 4.1 s. At 8 s with two or three drawn there is always exactly one cloud. Not checked: a native speaker's opinion on the texts, a real projector or phone, sound by ear, Firefox, Safari |
+| - | Parity audit (Stage E) | running | | |
 
 ## Decisions made by the orchestrator
 
@@ -65,6 +65,10 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 2026-12-26 | The levels belong to the pack only, with own names and stars. Nothing about worth, luck or buying | No student is "common" or "rare" |
 | 2026-12-26 | In the lobby the statues come before the crew vote | The original has them as 04 and 05; they were listed the wrong way round |
 | 2026-12-26 | Review 16: S1 to S3 and minor points 1 to 3 are fixed. Left: 4 (a note in brackets after a name counts as part of the name) | Rare, and the count stays true for the letter shown |
+| 2026-12-26 | Radar becomes a friendly satellite that tunes in to say hello. A cloud takes the place of the firewall, the pulse panel shows the received wave, and the percentage is how clear the signal is | No student is hunted, and no number is invented (a heart rate) or can be read as a chance |
+| 2026-12-26 | The cloud can hide the same student again, unlike in the original | Otherwise a class would know that somebody who was hidden is not called next |
+| 2026-12-26 | The lobby is up to 100rem wide (all ten cards at 1920 x 1080); below that a hint says that more games follow | A teacher must notice that there are more games than the screen shows |
+| 2026-12-26 | Review 17: S1, S2 and minor points 1 and 2 are fixed. The hint is shown on every screen by code; the requirement was not narrowed. Left: 3 (the hint can stay up to 50 px too long) | It is seen only in windows of 766 to 811 px height |
 | 2026-12-25 | Red light, green light is told as a game of statues: a friendly thing from outside (a butterfly, a breeze) makes one statue wobble, and that student is invited. A lamp instead of a laser, nothing that recalls the TV series | Nobody is caught or blamed for a mistake; DEC-002 asks for own artwork |
 
 ## Carried over to later changes

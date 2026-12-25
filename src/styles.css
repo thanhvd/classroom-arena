@@ -253,13 +253,17 @@ textarea.field {
 
 /* Lobby */
 
+/* Not a grid: by the standard the hint for more games could not leave its row there, although Chromium lets it. */
 .lobby {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
-  max-width: 75rem;
+  /* What lies above what in here does not count for the settings. */
+  isolation: isolate;
+  max-width: 100rem;
   margin: 0 auto;
   padding: clamp(1rem, 3vw, 2rem);
+}
+
+.lobby > * + * {
+  margin-top: 1.25rem;
 }
 
 .lobby-header {
@@ -322,6 +326,42 @@ textarea.field {
   margin: 0.75rem 0 0;
   padding: 0;
   list-style: none;
+}
+
+/* Sticks to the lower edge of the screen. Its own place, below the list, lies behind a cover, so
+   it is gone when nothing more follows. */
+.more-games {
+  position: sticky;
+  bottom: calc(var(--edge-y) + 0.5rem);
+  z-index: 1;
+  width: fit-content;
+  height: 2.25rem;
+  margin: 0.5rem auto 0;
+  padding: 0 1em;
+  border-radius: 2rem;
+  background: var(--message);
+  color: var(--on-message);
+  /* One line also on a phone with text of twice the size. */
+  font-size: min(1rem, 5.5vw);
+  font-weight: 600;
+  line-height: 2.25rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.lobby::after {
+  content: '';
+  display: block;
+  position: relative;
+  z-index: 2;
+  height: 2.25rem;
+  margin-top: -2.25rem;
+  background: var(--page);
+}
+
+/* It must not cover the control at which somebody is with the keyboard. */
+.lobby:has(:focus-visible) .more-games {
+  visibility: hidden;
 }
 
 .card {

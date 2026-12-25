@@ -78,6 +78,10 @@ export function Lobby() {
           ))}
         </ul>
       </section>
+      {/* Seen only while there are cards below the edge of the screen; screen readers have the list. */}
+      <p class="more-games" aria-hidden="true">
+        ↓ Còn trò chơi ở dưới
+      </p>
     </div>
   )
 }
