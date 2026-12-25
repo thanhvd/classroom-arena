@@ -39,7 +39,46 @@ test('each game has its own id and complete texts', () => {
   }
 })
 
+/** The same chance in every run and for every length. */
+function withDice<T>(seed: number, action: () => T): T {
+  const original = Math.random
+  Math.random = () => {
+    seed = (seed * 48271) % 2147483647
+    return seed / 2147483647
+  }
+  try {
+    return action()
+  } finally {
+    Math.random = original
+  }
+}
+
 describe.each(GAMES.map((game) => [game.id, game] as const))('%s', (_, game) => {
+  test.each([1, 2, 12, 35, 60])('follows the turn length and keeps the order of the story, with %i students', (count) => {
+    const players = somePlayers(count)
+    for (const size of [1, 2, 3].filter((one) => one <= count)) {
+      for (const seed of [1, 2, 3]) {
+        const scenes = TURN_SECONDS.map((seconds) =>
+          withDice(seed, () => game.prepare(players, players.slice(-size), seconds)),
+        )
+        scenes.forEach((scene, i) => {
+          // The marble race and the duck race may take somewhat longer; their own tests are stricter.
+          expect(scene.seconds).toBeGreaterThanOrEqual(TURN_SECONDS[i]! - 1)
+          expect(scene.seconds).toBeLessThan(TURN_SECONDS[i]! + 3.01)
+          expect(scene.seconds - scene.beats.at(-1)!.at).toBeGreaterThan(0.99)
+          if (i > 0) expect(scene.seconds).toBeGreaterThan(scenes[i - 1]!.seconds)
+        })
+        // Without numbers, which can differ. A longer turn can say more, and the same thing twice.
+        const stories = scenes.map(({ beats }) => [...new Set(beats.map(({ text }) => text.replace(/\d+/g, '')))])
+        for (const story of stories) {
+          const [here, there] = [story, stories[0]!].map((one, i, both) => one.filter((text) => both[1 - i]!.includes(text)))
+          expect(here!.length).toBeGreaterThanOrEqual(3)
+          expect(here).toEqual(there)
+        }
+      }
+    }
+  })
+
   test.each([1, 2, 3, 4, 12, 35, 60])('keeps the contract with %i students', (count) => {
     const players = somePlayers(count)
     for (const size of [1, 2, 3].filter((one) => one <= count)) {

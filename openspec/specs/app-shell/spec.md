@@ -157,3 +157,13 @@ Source: UI-011, GAP-19, EVID-116, DEF-006
 - **GIVEN** the teacher has last used the display tab, and nobody can be picked
 - **WHEN** the teacher asks for a turn
 - **THEN** the drawer opens on the class tab
+
+### Requirement: A tab starts at its top
+When the teacher changes the tab of the settings drawer, the new tab SHALL be shown from its top, however far the one before was scrolled.
+
+Source: UI-011
+
+#### Scenario: Long tab before
+- **GIVEN** the class tab is scrolled to its end
+- **WHEN** the teacher chooses the question tab, or goes to it with an arrow key
+- **THEN** the question tab is shown from its top

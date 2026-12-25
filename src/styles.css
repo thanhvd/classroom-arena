@@ -512,6 +512,24 @@ textarea.field {
   font-size: 1.5rem;
 }
 
+/* The key, below the text. Both together are not higher than the room for one line of story text. */
+.start span {
+  line-height: 1.15;
+}
+
+.start small {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  .start small {
+    display: none;
+  }
+}
+
 .banner {
   max-width: 100%;
   padding: calc(8px / var(--scale)) 1.5rem;
@@ -616,6 +634,10 @@ textarea.field {
 
   .stage-bar {
     grid-area: 3 / 1;
+  }
+
+  .start {
+    padding-inline: 1rem; /* half of a narrow screen has to hold the name of the key in one line */
   }
 
   .banner {
@@ -1426,8 +1448,8 @@ math .bold {
 
 /* Messages */
 
-/* On the stage they float above the bar with the start button. */
-:root:has(.stage) .messages {
+/* On the stage they float above the bar with the start button. Behind the settings it cannot be used. */
+:root:has(.stage):not(:has(.drawer)) .messages {
   bottom: calc(6rem + var(--edge-y));
 }
 
@@ -1438,6 +1460,13 @@ math .bold {
   z-index: 3;
   max-width: min(26rem, 100% - 2rem - 2 * var(--edge-x));
   pointer-events: none; /* never covers a control */
+}
+
+/* Fewer lines on a low screen, so that the part at which the settings open stays free. */
+@media (max-height: 30rem) {
+  :root:has(.drawer) .messages {
+    max-width: calc(100% - 2rem - 2 * var(--edge-x));
+  }
 }
 
 .messages p {

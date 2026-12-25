@@ -14,14 +14,22 @@ export function calledStudents({ students, calledIds }: SchoolClass) {
   })
 }
 
-/** Why nobody can be picked, and what to do. For a class without eligible students. */
-export function nobodyLeftText({ students }: SchoolClass) {
-  if (students.length === 0) return 'Lớp này chưa có học sinh. Hãy nhập danh sách trong phần cài đặt.'
-  if (students.every(({ absent }) => absent)) {
-    return 'Cả lớp đang vắng. Hãy sửa điểm danh trong phần cài đặt.'
-  }
-  return 'Các em có mặt đều đã lên bảng. Hãy đặt lại danh sách đã gọi trong phần cài đặt để bắt đầu vòng mới.'
+/** By the part of the class settings that solves it, whose title has the id `<part>-title`. */
+const NOBODY_LEFT = {
+  roster: 'Lớp này chưa có học sinh. Hãy nhập danh sách trong phần cài đặt.',
+  attendance: 'Cả lớp đang vắng. Hãy sửa điểm danh trong phần cài đặt.',
+  called:
+    'Các em có mặt đều đã lên bảng. Hãy đặt lại danh sách đã gọi trong phần cài đặt để bắt đầu vòng mới.',
 }
+
+/** Which part of the class settings solves that nobody can be picked. For a class without eligible students. */
+export function nobodyLeftPart({ students }: SchoolClass): keyof typeof NOBODY_LEFT {
+  if (students.length === 0) return 'roster'
+  return students.every(({ absent }) => absent) ? 'attendance' : 'called'
+}
+
+/** Why nobody can be picked, and what to do. */
+export const nobodyLeftText = (schoolClass: SchoolClass) => NOBODY_LEFT[nobodyLeftPart(schoolClass)]
 
 /**
  * Picks the students of a turn, in random order: the designated ones first of all, then others by

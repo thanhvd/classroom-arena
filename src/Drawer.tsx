@@ -22,14 +22,20 @@ const openTab = signal(0)
 /** The control that opened the drawer and gets the focus back; null while the drawer is closed. */
 export const drawerOpener = signal<HTMLElement | null>(null)
 
+/** The id of the title at which the open drawer has started, if not at its top. */
+let startTitle: string | undefined
+
 /** Opens on the last used tab. */
 export function openDrawer(opener: HTMLElement) {
+  startTitle = undefined
   drawerOpener.value = opener
 }
 
-export function openClassSettings(opener: HTMLElement) {
+/** Opens on the class tab, at the part with this title. */
+export function openClassSettings(opener: HTMLElement, titleId: string) {
   openTab.value = 0
-  openDrawer(opener)
+  startTitle = titleId
+  drawerOpener.value = opener
 }
 
 function closeDrawer() {
@@ -62,8 +68,15 @@ export function Drawer() {
   const Content = TABS[openTab.value]![1]
 
   useLayoutEffect(() => {
-    closeButton.current?.focus()
+    const title = startTitle && document.getElementById(startTitle)
+    if (title) {
+      // Not on a control: the key that asked for a turn is easily pressed twice.
+      title.focus({ preventScroll: true })
+      title.closest('section')!.scrollIntoView()
+    } else closeButton.current!.focus()
     const onKeyDown = (event: KeyboardEvent) => {
+      // Space would scroll away the part whose title has just got the focus.
+      if (event.key === ' ' && event.target instanceof HTMLHeadingElement) event.preventDefault()
       // While composing Vietnamese letters, Esc belongs to the input method.
       if (event.key === 'Escape' && !event.isComposing && !dialogOpen()) closeDrawer()
     }
@@ -91,7 +104,8 @@ export function Drawer() {
           </button>
         </header>
         <Tabs />
-        <div class="drawer-body" role="tabpanel" id="tab-panel" aria-labelledby={`tab-${openTab}`}>
+        {/* The key makes a new element, which starts at its top. */}
+        <div key={openTab.value} class="drawer-body" role="tabpanel" id="tab-panel" aria-labelledby={`tab-${openTab}`}>
           <Copies onLastGone={() => closeButton.current!.focus()} />
           <Content />
         </div>

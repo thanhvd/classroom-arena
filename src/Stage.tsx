@@ -8,7 +8,7 @@ import { AppControls, CallableCount } from './Lobby'
 import { addMessage, showMessage } from './messages'
 import { scenePainter } from './paint'
 import { Result } from './Result'
-import { nobodyLeftText } from './selection'
+import { nobodyLeftPart, nobodyLeftText } from './selection'
 import { addShortcut } from './shortcuts'
 import { activeClass, appState } from './state'
 import {
@@ -33,8 +33,9 @@ export function Stage({ game }: { game: Game }) {
 
   const start = (swiped?: boolean, say = showMessage) => {
     if (startTurn(swiped)) return
-    openClassSettings(settingsButton.current!)
-    say(nobodyLeftText(activeClass(appState.peek())))
+    const now = activeClass(appState.peek())
+    openClassSettings(settingsButton.current!, `${nobodyLeftPart(now)}-title`)
+    say(nobodyLeftText(now))
   }
 
   useLayoutEffect(
@@ -104,9 +105,12 @@ function StartButton({ onStart }: { onStart: () => void }) {
   // New on every idle stage. Has no effect behind the settings, which are inert.
   useLayoutEffect(() => button.current!.focus(), [])
   return (
-    <button type="button" class="button primary start" ref={button} onClick={onStart}>
+    <button type="button" class="button primary start" aria-keyshortcuts="Space" ref={button} onClick={onStart}>
       <PlayIcon />
-      Bắt đầu
+      <span>
+        Bắt đầu
+        <small aria-hidden="true">phím cách</small>
+      </span>
     </button>
   )
 }

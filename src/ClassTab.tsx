@@ -292,7 +292,7 @@ function RosterGroup({ current }: { current: SchoolClass }) {
   const removed = pending ? matchRoster(students, pending.names).removed : []
   return (
     <section class="group stack" aria-labelledby="roster-title">
-      <h3 id="roster-title">Học sinh ({students.length})</h3>
+      <h3 id="roster-title" tabIndex={-1}>Học sinh ({students.length})</h3>
       <p class="soft" id="roster-hint">
         Mỗi dòng một tên; có thể dán từ Excel hoặc Word. Em nào còn tên trong danh sách thì giữ
         nguyên lịch sử.
@@ -382,7 +382,7 @@ function AttendanceGroup({ current }: { current: SchoolClass }) {
   const absent = students.filter((student) => student.absent).length
   return (
     <section class="group stack" aria-labelledby="attendance-title">
-      <h3 id="attendance-title">
+      <h3 id="attendance-title" tabIndex={-1}>
         Điểm danh (vắng {absent}/{students.length})
       </h3>
       {students.length === 0 ? (
@@ -483,6 +483,19 @@ function CalledGroup({ current }: { current: SchoolClass }) {
       <h3 id="called-title" tabIndex={-1} ref={title}>
         Đã lên bảng ({called.length})
       </h3>
+      {/* Above the names, because it is needed when all of them are here. */}
+      <div class="buttons">
+        <button
+          type="button"
+          class="button"
+          onClick={() => {
+            if (called.length > 0) setAsking(true)
+            else showMessage('Chưa có em nào được gọi, nên không cần đặt lại.')
+          }}
+        >
+          Đặt lại danh sách đã gọi
+        </button>
+      </div>
       {called.length === 0 ? (
         <p class="soft">Chưa có em nào được gọi.</p>
       ) : (
@@ -516,18 +529,6 @@ function CalledGroup({ current }: { current: SchoolClass }) {
           </div>
         </>
       )}
-      <div class="buttons">
-        <button
-          type="button"
-          class="button"
-          onClick={() => {
-            if (called.length > 0) setAsking(true)
-            else showMessage('Chưa có em nào được gọi, nên không cần đặt lại.')
-          }}
-        >
-          Đặt lại danh sách đã gọi
-        </button>
-      </div>
       {asking && (
         <Dialog
           title={`Đặt lại danh sách đã gọi của lớp “${name}”?`}

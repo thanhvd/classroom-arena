@@ -6,6 +6,7 @@ import {
   drawStudents,
   eligibleStudents,
   endDesignation,
+  nobodyLeftPart,
   nobodyLeftText,
   toggleDesignated,
 } from './selection'
@@ -65,11 +66,14 @@ describe('who can be picked', () => {
     expect(called.map(({ number, student: { id } }) => [number, id])).toEqual([[4, 'd'], [1, 'a']])
   })
 
-  test('the reason why nobody can be picked', () => {
+  test('the reason why nobody can be picked, and the part of the settings that solves it', () => {
     const allAbsent = { students: [student('a', true)], calledIds: ['a'] }
     expect(nobodyLeftText(classOf(''))).toContain('chưa có học sinh')
+    expect(nobodyLeftPart(classOf(''))).toBe('roster')
     expect(nobodyLeftText(classOf('a', allAbsent))).toContain('đang vắng')
+    expect(nobodyLeftPart(classOf('a', allAbsent))).toBe('attendance')
     expect(nobodyLeftText({ ...mixed, calledIds: ['a', 'c', 'd'] })).toContain('đều đã lên bảng')
+    expect(nobodyLeftPart({ ...mixed, calledIds: ['a', 'c', 'd'] })).toBe('called')
   })
 })
 

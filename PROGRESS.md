@@ -23,6 +23,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 15 | add-game-red-light (04) | **done** | 1021 unit, 665 browser | A game of statues. In classes of 13 or more the numbers are faint for 1 to 3 s while the class runs. Highest flash share measured 0.173 (60 students). Not checked: a real projector or phone, how the giggle sounds, Firefox, Safari |
 | 16 | add-game-card-pack (03) | **done** | 1112 unit, 694 browser | At 8 seconds with three cards a round of clues lasts 1.28 s. On a phone the titles of the clues are 9 to 10 px with three cards. An entry without a family name such as "Văn An" shows "VĂN" as family name. Not checked: a native speaker's opinion on the texts, a real projector or phone, sound by ear, Firefox, Safari |
 | 17 | add-game-radar (06) | **done** | 1220 unit, 735 browser | A friendly satellite; also the lobby with ten cards. At 15 s with one cloud a single try can last 4.1 s. At 8 s with two or three drawn there is always exactly one cloud. Not checked: a native speaker's opinion on the texts, a real projector or phone, sound by ear, Firefox, Safari |
+| 18 | close-parity-gaps | **done** | 1270 unit, 756 browser | Reviewed by the orchestrator, without a separate agent, because it is small. At 568 x 320 with 150% text the message covers most of the reset for about 8 seconds; clicks go through it. Not checked: a real screen reader, presenter remote or touch screen, Firefox, Safari |
+| 19 | even-early-signs | building | | |
 | - | Parity audit (Stage E) | running | | |
 
 ## Decisions made by the orchestrator
@@ -69,6 +71,10 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 2026-12-26 | The cloud can hide the same student again, unlike in the original | Otherwise a class would know that somebody who was hidden is not called next |
 | 2026-12-26 | The lobby is up to 100rem wide (all ten cards at 1920 x 1080); below that a hint says that more games follow | A teacher must notice that there are more games than the screen shows |
 | 2026-12-26 | Review 17: S1, S2 and minor points 1 and 2 are fixed. The hint is shown on every screen by code; the requirement was not narrowed. Left: 3 (the hint can stay up to 50 px too long) | It is seen only in windows of 766 to 811 px height |
+| 2026-12-26 | Audit part 1 (97 requirements, without the content of the games): 77 match, 13 are better by decision, 6 dropped by decision, 1 partial, none wrong. Change 18 closes the partial one and three observations (way to the reset, Space key on the start button, scroll position of the drawer) | The reset is needed at the end of every round, and was four screens down |
+| 2026-12-26 | The last story text comes at least a second before the end at every length, instead of in proportion (REQ-096) | The name needs a fixed time to be read. The spec is corrected openly in change 18, no game changes |
+| 2026-12-26 | No confetti with the result | Being called is not a win, and it would need its own limits for flashing |
+| 2026-12-26 | Audit part 2 (14 requirements, the content of the ten games): 8 match, 6 are better by decision, none partial or wrong. Change 19 fixes its four findings: starting places in the marble race, the moment of the slow text of the wheel, a label cut off in the zone, the tag of the wheel | The draw is fair in all games, but in two of the first ones a class could learn early signs. The rule about early signs was made after them |
 | 2026-12-25 | Red light, green light is told as a game of statues: a friendly thing from outside (a butterfly, a breeze) makes one statue wobble, and that student is invited. A lamp instead of a laser, nothing that recalls the TV series | Nobody is caught or blamed for a mistake; DEC-002 asks for own artwork |
 
 ## Carried over to later changes

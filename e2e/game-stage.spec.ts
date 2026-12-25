@@ -549,6 +549,54 @@ test.describe('Space', () => {
   })
 })
 
+test.describe('the start button names its key', () => {
+  test('on every stage, beside an unchanged name', async ({ page }) => {
+    await page.goto('/')
+    for (let i = 0; i < 10; i++) {
+      await page.locator('.games button').nth(i).click()
+      const { start, back } = stage(page)
+      await expect(start.getByText('phím cách')).toBeVisible()
+      await expect(start).toHaveAccessibleName('Bắt đầu')
+      await expect(start).toHaveAttribute('aria-keyshortcuts', 'Space')
+      await back.click()
+    }
+  })
+
+  test('not where touch is the main way to point', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+    const page = await context.newPage()
+    await page.goto('/')
+    await card(page).click()
+    await expect(stage(page).start).toHaveText(/Bắt đầu/)
+    await expect(stage(page).start.getByText('phím cách')).toBeHidden()
+    await context.close()
+  })
+
+  for (const [w, h] of [[320, 640], [568, 320], [1280, 720]] as const) {
+    test(`text and key are inside the button, and the picture keeps its size (${w} x ${h})`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h })
+      for (const textSize of [100, 150] as const) {
+        await openStage(page, { 'Lớp 6A': twelve }, { settings: { textSize } })
+        const outside = await stage(page).start.evaluate((button) => {
+          const frame = button.getBoundingClientRect()
+          const text = document.createRange()
+          text.selectNodeContents(button)
+          return [...text.getClientRects()].filter(
+            ({ left, right, top, bottom }) =>
+              left < frame.left || right > frame.right || top < frame.top || bottom > frame.bottom,
+          ).length
+        })
+        expect(outside).toBe(0)
+        expect(await cut(page)).toEqual([])
+        const before = await stage(page).picture.boundingBox()
+        await stage(page).start.click()
+        await expect(stage(page).start).toHaveCount(0)
+        expect(await stage(page).picture.boundingBox()).toEqual(before)
+      }
+    })
+  }
+})
+
 test('nobody can be picked: no game, the reason, and the class settings', async ({ page }) => {
   await openStage(
     page,

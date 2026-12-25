@@ -193,9 +193,9 @@ test('at 320 px every control lies inside the viewport and has a name', async ({
   await lobby(page).settings.click()
   await classTab(page).designation.click()
   // Close, 3 tabs, class selector and 3 buttons, name list and 3 buttons, 35 students, everyone
-  // present; designation: 35 students and cancel; called list: its title takes the focus, and reset;
-  // score file.
-  await check('[role=dialog]', 87)
+  // present; designation: 35 students and cancel; reset of the called list; score file. The titles of
+  // name list, attendance and called list take the focus.
+  await check('[role=dialog]', 89)
   await drawer(page).questionTab.click()
   await check('[role=dialog]', 16) // close, 3 tabs, 3 fields, add, file, title that takes the focus, samples, 5 to delete
   await drawer(page).displayTab.click()
@@ -297,6 +297,30 @@ test('the drawer opens on the last tab of this visit, and on the class tab after
   await page.reload()
   await lobby(page).settings.click()
   await expect(classTab(page).names).toBeVisible()
+})
+
+test('another tab starts at its top, with the pointer and with an arrow key', async ({ page }) => {
+  await page.goto('/')
+  await lobby(page).settings.click()
+  const { classTab: first, questionTab, displayTab } = drawer(page)
+  const body = page.locator('.drawer-body')
+  const place = () => body.evaluate((element) => element.scrollTop)
+  const toEnd = async () => {
+    await body.evaluate((element) => (element.scrollTop = element.scrollHeight))
+    expect(await place()).toBeGreaterThan(200)
+  }
+  await toEnd()
+  await questionTab.click()
+  await expect(questionTab).toHaveAttribute('aria-selected', 'true')
+  expect(await place()).toBe(0)
+  await toEnd()
+  await page.keyboard.press('ArrowRight')
+  await expect(displayTab).toBeFocused()
+  expect(await place()).toBe(0)
+  await toEnd()
+  await first.click()
+  await expect(classTab(page).names).toBeVisible()
+  expect(await place()).toBe(0)
 })
 
 test('arrow keys select the neighboring tab', async ({ page }) => {

@@ -1,7 +1,8 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { STORAGE_KEY } from '../src/storage'
 import {
-  classTab, dialog, drawer, lobby, lobbyClass, message, openClasses, openDisplaySettings, openWithSaved, saved, withClasses,
+  card, classTab, dialog, drawer, lobby, lobbyClass, message, openClasses, openDisplaySettings, openResult, openStage,
+  openWithSaved, result, saved, stage, withClasses,
 } from './helpers'
 
 const HISTORY = { calledCount: 3, score: 18, lastPerk: 'Gợi ý' }
@@ -193,6 +194,8 @@ test.describe('called list', () => {
     await page.keyboard.press('Enter')
     await expect(classTab(page).calledTitle).toBeFocused()
     await page.keyboard.press('Tab')
+    await expect(classTab(page).resetCalled).toBeFocused()
+    await page.keyboard.press('Tab')
     await expect(classTab(page).called).toBeFocused()
     await page.keyboard.press('Space')
     await expect(classTab(page).calledTitle).toHaveText('Đã lên bảng (0)')
@@ -247,6 +250,113 @@ test.describe('called list', () => {
     await classTab(page).designation.click()
     await expect(classTab(page).designate.nth(1)).toHaveText('2. <img src=x>')
     await expect(page.locator('.drawer :is(b, img), .messages b')).toHaveCount(0)
+  })
+})
+
+test.describe('the settings open where the reason can be solved', () => {
+  const long = ['Nguyễn Phan Hoàng Gia Bảo Long Thành Đạt', 'Trần Thị Bích Ngọc', 'Lê Minh Anh']
+  const students = (count: number) => Array.from({ length: count }, (_, i) => long[i % 3]!)
+  const everybody = (count: number) => ({ 'Lớp 6A': Array.from({ length: count }, (_, i) => i) })
+  const scrolled = (page: Page) => page.locator('.drawer-body').evaluate((element) => element.scrollTop)
+  const title = (page: Page, name: RegExp) => drawer(page).root.getByRole('heading', { name })
+
+  /** Completely on the screen without scrolling, and not under the message. */
+  async function inView(page: Page, ...parts: Locator[]) {
+    await drawer(page).root.evaluate((element) => Promise.all(element.getAnimations().map(({ finished }) => finished)))
+    const over = (await message(page).boundingBox())!
+    for (const part of parts) {
+      await expect(part).toBeInViewport({ ratio: 0.99 })
+      const { y, height } = (await part.boundingBox())!
+      expect(y + height <= over.y || y >= over.y + over.height).toBe(true)
+    }
+    expect(await page.evaluate(() => [scrollX, scrollY])).toEqual([0, 0])
+  }
+
+  for (const [width, height] of [[1366, 768], [1280, 720], [390, 844], [568, 320]] as const) {
+    for (const count of [35, 60]) {
+      test(`everybody has been called: the reset is in view (${count} students, ${width} x ${height})`, async ({ page }) => {
+        await page.setViewportSize({ width, height })
+        await openStage(page, { 'Lớp 6A': students(count) }, { called: everybody(count) })
+        await stage(page).start.click()
+        const { called, calledTitle, resetCalled } = classTab(page)
+        await expect(calledTitle).toBeFocused()
+        await expect(message(page)).toContainText('đều đã lên bảng')
+        await inView(page, calledTitle, resetCalled)
+        // Above the names, also for the keyboard.
+        const [reset, first] = [(await resetCalled.boundingBox())!, (await called.first().boundingBox())!]
+        expect(reset.y + reset.height).toBeLessThanOrEqual(first.y)
+        await page.keyboard.press('Tab')
+        await expect(resetCalled).toBeFocused()
+      })
+    }
+  }
+
+  test('larger text: the message still does not cover the reset', async ({ page }) => {
+    for (const [width, height] of [[1280, 720], [390, 844], [320, 640]] as const) {
+      await page.setViewportSize({ width, height })
+      await openStage(page, { 'Lớp 6A': students(35) }, { called: everybody(35), settings: { textSize: 150 } })
+      await stage(page).start.click()
+      await expect(classTab(page).calledTitle).toBeFocused()
+      await inView(page, classTab(page).calledTitle, classTab(page).resetCalled)
+    }
+  })
+
+  test('all absent: the attendance; no students: the name list', async ({ page }) => {
+    await openStage(page, { absent: students(35).map(absent), empty: [] })
+    await stage(page).start.click()
+    await expect(title(page, /^Điểm danh/)).toBeFocused()
+    await inView(page, title(page, /^Điểm danh/), classTab(page).students.first())
+    await drawer(page).close.click()
+    await stage(page).back.click()
+    await lobbyClass(page).selectOption('empty')
+    await card(page).click()
+    await stage(page).start.click()
+    await expect(title(page, /^Học sinh/)).toBeFocused()
+    await inView(page, title(page, /^Học sinh/), classTab(page).names)
+  })
+
+  test('after the last turn of a round, which was recorded with going on', async ({ page }) => {
+    await openResult(page, { 'Lớp 6A': students(36) }, { called: everybody(35) })
+    await result(page).next.click()
+    await expect(classTab(page).calledTitle).toHaveText('Đã lên bảng (36)')
+    await expect(classTab(page).calledTitle).toBeFocused()
+    await inView(page, classTab(page).calledTitle, classTab(page).resetCalled)
+  })
+
+  for (const [key, from] of [['Space', 'the start button'], ['Space', 'the page'], ['Enter', 'the start button']] as const) {
+    test(`${key} on ${from}, held and pressed again, changes nothing and keeps the reset in view`, async ({ page }) => {
+      await openStage(page, { 'Lớp 6A': students(35) }, { called: everybody(35) })
+      const before = await saved(page)
+      if (from === 'the page') await page.getByRole('heading', { level: 1 }).click()
+      else await expect(stage(page).start).toBeFocused()
+      await page.keyboard.press(key)
+      await expect(classTab(page).calledTitle).toBeFocused()
+      const place = await scrolled(page)
+      expect(place).toBeGreaterThan(500)
+      // The browser scrolls a little later, so what it is told counts, not only where it stands now.
+      await page.evaluate(() => {
+        const scrolls: boolean[] = Object.assign(window, { scrolls: [] }).scrolls
+        window.addEventListener('keydown', (event) => scrolls.push(event.key === ' ' && !event.defaultPrevented))
+      })
+      for (let i = 0; i < 3; i++) await page.keyboard.down(key) // from the second on as a repeat
+      await page.keyboard.up(key)
+      expect(await page.evaluate(() => (window as any).scrolls.includes(true))).toBe(false)
+      expect(await scrolled(page)).toBe(place)
+      await expect(dialog(page).root).toHaveCount(0)
+      await expect(classTab(page).calledTitle).toBeFocused()
+      await inView(page, classTab(page).calledTitle, classTab(page).resetCalled)
+      expect(await saved(page)).toEqual(before)
+    })
+  }
+
+  test('the settings button still opens them at the top, with the focus on the close button', async ({ page }) => {
+    await openStage(page, { 'Lớp 6A': students(35) }, { called: everybody(35) })
+    await stage(page).start.click()
+    await expect(classTab(page).calledTitle).toBeFocused()
+    await drawer(page).close.click()
+    await lobby(page).settings.click()
+    await expect(drawer(page).close).toBeFocused()
+    expect(await scrolled(page)).toBe(0)
   })
 })
 
