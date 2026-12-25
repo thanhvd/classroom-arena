@@ -19,7 +19,12 @@ import {
 } from './state'
 import { pointsOf } from './scores'
 
-const SETTINGS = { theme: 'light', turnSize: 1, turnSeconds: 15, noRepeat: true, perks: true, answerSeconds: 60 }
+const PRESENTATION = {
+  sound: true, voice: false, textSize: 100, overscan: false, shake: 70, reduceFlash: false, reduceMotion: false,
+}
+const SETTINGS = {
+  theme: 'light', turnSize: 1, turnSeconds: 15, noRepeat: true, perks: true, answerSeconds: 60, ...PRESENTATION,
+}
 const HISTORY = { calledCount: 2, score: 18, lastPerk: 'Gợi ý', grades: { t1: 10, t2: 8 } }
 const an = { id: 'a', name: 'Lê An', absent: false, ...HISTORY }
 const binh = { id: 'b', name: 'Trần Bình', absent: true, calledCount: 0, lastPerk: '', grades: {} }
@@ -107,11 +112,26 @@ test.each([[null], [18], [[10]], [{ t1: '10' }], [{ t1: 10, t2: null }], [{ t1: 
 
 test('turn size, turn length, no-repeat, cards and answer time are read, or get their defaults', () => {
   const read = (settings: object) => parseState(data({ settings }))?.settings
-  const valid = { theme: 'dark', turnSize: 3, turnSeconds: 20, noRepeat: false, perks: false, answerSeconds: 90 }
+  const valid = { theme: 'dark', turnSize: 3, turnSeconds: 20, noRepeat: false, perks: false, answerSeconds: 90, ...PRESENTATION }
   expect(read(valid)).toEqual(valid)
   expect(read({ theme: 'dark' })).toEqual({ ...SETTINGS, theme: 'dark' })
   for (const [turnSize, turnSeconds, noRepeat] of [[0, 0, 0], [4, 10, 1], ['2', '8', 'false'], [null, null, null]]) {
     expect(read({ turnSize, turnSeconds, noRepeat, perks: noRepeat, answerSeconds: turnSeconds })).toEqual(SETTINGS)
+  }
+})
+
+test('sound, voice and display settings are read, or get their defaults one by one', () => {
+  const read = (settings: object) => parseState(data({ settings }))?.settings
+  const valid = {
+    ...SETTINGS, sound: false, voice: true, textSize: 150, overscan: true, shake: 0, reduceFlash: true, reduceMotion: true,
+  }
+  expect(read(valid)).toEqual(valid)
+  for (const shake of [5, 35, 100]) expect(read({ ...valid, shake })).toEqual({ ...valid, shake })
+  for (const shake of [73, -5, 105, 2.5, '70', null]) expect(read({ ...valid, shake })).toEqual({ ...valid, shake: 70 })
+  for (const textSize of [120, 1.5, '150', null]) expect(read({ ...valid, textSize })).toEqual({ ...valid, textSize: 100 })
+  for (const wrong of [1, 'true', null]) {
+    const settings = { sound: wrong, voice: wrong, overscan: wrong, reduceFlash: wrong, reduceMotion: wrong }
+    expect(read(settings)).toEqual(SETTINGS)
   }
 })
 

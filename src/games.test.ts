@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest'
 import css from './styles.css?raw'
 import { GAMES, type Scene } from './games'
 import { recorder, somePlayers } from './games/recorder'
-import { scenePainter } from './paint'
+import { flashAt, scenePainter, shakeAt } from './paint'
 import { TURN_SECONDS } from './state'
 
 // The contract every game has to keep. A new game in the list is checked without further work.
@@ -16,6 +16,7 @@ test('the stage protects each picture from what the one before has left behind',
   const careless: Scene = {
     seconds: 8,
     beats: [],
+    cues: [{ at: 1, shake: 1, flash: 1 }],
     draw: ({ ctx }) => {
       const { globalAlpha, font, clipped } = ctx as typeof ctx & { clipped: boolean }
       found.push({ globalAlpha, font, clipped })
@@ -25,7 +26,7 @@ test('the stage protects each picture from what the one before has left behind',
     },
   }
   const paint = scenePainter(canvas as unknown as HTMLCanvasElement, careless)
-  for (let time = 0; time < 3; time++) paint(time)
+  for (let time = 0; time < 3; time++) paint(time, { shake: 1, flash: 1 })
   vi.unstubAllGlobals()
   expect(found).toEqual(Array(3).fill({ globalAlpha: 1, font: '10px x', clipped: false }))
   expect(open()).toBe(0)
@@ -51,9 +52,21 @@ describe.each(GAMES.map((game) => [game.id, game] as const))('%s', (_, game) => 
         // After the last story point the class has time to look at the winners.
         expect(scene.seconds - times.at(-1)!).toBeGreaterThan(0.99)
         for (const { text } of scene.beats) expect(text.trim()).not.toBe('')
-        for (const [width, height] of [[304, 300], [1920, 860], [1, 1]] as const) {
+        const { cues = [] } = scene
+        const cueTimes = cues.map(({ at }) => at)
+        expect(cueTimes).toEqual([...cueTimes].sort((a, b) => a - b))
+        for (const cue of cues) {
+          const { at, shake = 0, flash = 0 } = cue
+          // None is left out because another one came less than a second before.
+          if (flash) expect(flashAt(cues, at)).toBe(flashAt([cue], at))
+          if (shake) expect(shakeAt(cues, at + 0.05)).toBe(shakeAt([cue], at + 0.05))
+          expect(at).toBeGreaterThan(0) // a turn starts with the picture before it
+          expect(at).toBeLessThan(scene.seconds)
+          for (const strength of [shake, flash]) expect(strength >= 0 && strength <= 1).toBe(true)
+        }
+        for (const [width, height, textScale] of [[304, 300, 1.5], [1920, 860, 1], [1, 1, 1.25]] as const) {
           for (const time of [...times, scene.seconds / 3, scene.seconds]) {
-            const { view, colors, log, open } = recorder(width, height)
+            const { view, colors, log, open } = recorder(width, height, textScale)
             scene.draw(view, time)
             expect(log.length).toBeGreaterThan(0)
             expect(open()).toBe(0) // every save has its restore

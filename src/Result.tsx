@@ -4,7 +4,7 @@ import {
   choosePerk, closeResult, drawQuestion, gradeFate, gradeText, gradeTurn, recordTurn, type Turn,
 } from './turn'
 
-const HEADINGS = ['Mời em lên bảng', 'Mời hai em lên bảng', 'Mời ba em lên bảng']
+export const HEADINGS = ['Mời em lên bảng', 'Mời hai em lên bảng', 'Mời ba em lên bảng']
 /** One card for all picked students: the invitation, and whose card it is. */
 const INVITATIONS = [
   'Mời em chọn một thẻ may mắn.',
@@ -55,12 +55,19 @@ export function Result({ turn, onNext }: Props) {
       class={question ? 'dialog result asking' : 'dialog result'}
       aria-labelledby="result-title"
       ref={dialog}
+      onCancel={closeResult} // Esc: the event below comes a little later, and until then there would be sound
       onClose={closeResult}
     >
       <p class="kicker" id="result-title">
         {HEADINGS[winners.length - 1]}
       </p>
-      <h2 class="winners" data-count={winners.length} tabIndex={-1} ref={names}>
+      <h2
+        class="winners"
+        data-count={winners.length}
+        style={`--length: ${Math.max(...winners.map(({ name }) => name.length)) + 5}`} // with its number
+        tabIndex={-1}
+        ref={names}
+      >
         {winners.map(({ id, number, name, color }) => (
           <span class="winner" key={id}>
             <span class="number" style={`background: var(--${color}); color: var(--on-student)`}>

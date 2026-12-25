@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { QuestionText } from './QuestionText'
+import { play, silence } from './sound'
 import type { Question } from './state'
 import { gradeFate, type Turn } from './turn'
 
@@ -115,6 +116,9 @@ function Clock({ seconds }: { seconds: number }) {
   const [left, setLeft] = useState(full)
   /** The moment the time is over; null while the clock stands still. */
   const [end, setEnd] = useState<number | null>(null)
+  /** The second that was heard last: a pause must not repeat it. */
+  const heard = useRef<number | null>(null)
+  useLayoutEffect(() => silence, []) // another question ends the final tone
 
   // Measures instead of counting, so a late step in a hidden tab or on a busy computer does no harm.
   useLayoutEffect(() => {
@@ -123,6 +127,9 @@ function Clock({ seconds }: { seconds: number }) {
     const step = () => {
       const rest = Math.max(0, end - performance.now())
       setLeft(rest)
+      const second = Math.ceil(rest / 1000)
+      if (second <= LAST_SECONDS && second !== heard.current) play(second > 0 ? 'beep' : 'over')
+      heard.current = second
       if (rest > 0) timer = window.setTimeout(step, rest % 1000 || 1000)
       else setEnd(null)
     }
@@ -133,7 +140,9 @@ function Clock({ seconds }: { seconds: number }) {
   const toggle = (event: MouseEvent) => {
     if (event.detail > 1) return // a double click must not stop it again
     const now = performance.now()
-    const from = end === null ? left || full : Math.max(0, end - now)
+    if (end !== null && end <= now) return // over already: the timer is late, and plays the final tone
+    silence()
+    const from = end === null ? left || full : end - now
     setLeft(from)
     setEnd(end === null ? now + from : null)
   }

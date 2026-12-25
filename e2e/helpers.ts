@@ -4,6 +4,7 @@ import { COPY_PREFIX, STORAGE_KEY } from '../src/storage'
 
 export const lobby = (page: Page) => ({
   theme: page.getByRole('button', { name: 'Dùng giao diện tối' }),
+  sound: page.getByRole('button', { name: 'Bật âm thanh' }),
   fullscreen: page.getByRole('button', { name: 'Mở toàn màn hình' }),
   settings: page.getByRole('button', { name: 'Cài đặt', exact: true }),
   turnSize: (size: number) => turnSizeIn(page.locator('main'), size),
@@ -29,6 +30,13 @@ export const drawer = (page: Page) => {
     answerSeconds: (seconds: number) => root.getByRole('radio', { name: `${seconds} giây` }),
     perks: root.getByRole('switch', { name: 'Chọn thẻ may mắn sau mỗi lượt' }),
     turnSize: (size: number) => turnSizeIn(root, size),
+    sound: root.getByRole('switch', { name: 'Âm thanh' }),
+    voice: root.getByRole('switch', { name: 'Giọng đọc' }),
+    textSize: (size: number) => root.getByRole('radio', { name: `${size}%` }),
+    overscan: root.getByRole('switch', { name: 'Chừa lề' }),
+    shake: root.getByRole('slider', { name: 'Độ rung' }),
+    reduceFlash: root.getByRole('switch', { name: 'Giảm chớp sáng' }),
+    reduceMotion: root.getByRole('switch', { name: 'Giảm chuyển động' }),
   }
 }
 
@@ -285,3 +293,30 @@ export async function downloaded(file: Download) {
   for await (const chunk of await file.createReadStream()) bytes.push(...chunk)
   return new Uint8Array(bytes)
 }
+
+/**
+ * Elements of stage and result that lie partly outside the screen, or outside the margin when there
+ * is one, or hold more than they show. A result may be higher than the screen; it scrolls.
+ */
+export const cut = (page: Page, marginX = 0, marginY = 0, selector = '.stage *, .result, .result *') =>
+  page.evaluate(
+    ([x, y, selector]) =>
+      [...document.querySelectorAll(selector)]
+        .filter((element) => {
+          if (element.matches('svg *, .progress, .unseen')) return false
+          const box = element.getBoundingClientRect()
+          const inResult = element.closest('.result') !== null
+          return (
+            box.width > 0 &&
+            box.height > 0 &&
+            (box.left < x - 0.5 || box.right > innerWidth - x + 0.5 ||
+              (!inResult && (box.top < y - 0.5 || box.bottom > innerHeight - y + 0.5)) ||
+              element.scrollWidth > Math.max(element.clientWidth, 1) + 1)
+          )
+        })
+        .map((element) => {
+          const { left, top, right, bottom } = element.getBoundingClientRect()
+          return `${element.tagName}.${element.className} ${[left, top, right, bottom].map(Math.round)} ${element.scrollWidth}/${element.clientWidth}`
+        }),
+    [marginX, marginY, selector] as const,
+  )

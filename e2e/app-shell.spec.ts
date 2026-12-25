@@ -9,8 +9,9 @@ test('opens on the lobby with name and controls', async ({ page }) => {
   await expect(page).toHaveTitle(PRODUCT_NAME)
   await expect(page.locator('html')).toHaveAttribute('lang', 'vi')
   await expect(page.getByRole('heading', { level: 1, name: PRODUCT_NAME })).toBeVisible()
-  const { theme, fullscreen, settings } = lobby(page)
+  const { theme, sound, fullscreen, settings } = lobby(page)
   await expect(theme).toBeVisible()
+  await expect(sound).toBeVisible()
   await expect(fullscreen).toBeVisible()
   await expect(settings).toBeVisible()
 })
@@ -71,7 +72,7 @@ test('the page behind the drawer is blocked', async ({ page }) => {
   await expect(page.locator('main')).toHaveAttribute('inert')
   const visited = new Set<string>()
   for (const key of ['Tab', 'Shift+Tab']) {
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 16; i++) {
       await page.keyboard.press(key)
       const [place, name] = await page.evaluate(() => {
         const active = document.activeElement!
@@ -181,7 +182,7 @@ test('at 320 px every control lies inside the viewport and has a name', async ({
     )
     expect(Math.max(...widths)).toBeLessThanOrEqual(320)
   }
-  await check('main', 8) // class selector, 3 turn sizes, theme, fullscreen, settings, wheel
+  await check('main', 9) // class selector, 3 turn sizes, theme, sound, fullscreen, settings, wheel
   await lobby(page).settings.click()
   await classTab(page).designation.click()
   // Close, 3 tabs, class selector and 3 buttons, name list and 3 buttons, 35 students, everyone
@@ -191,8 +192,9 @@ test('at 320 px every control lies inside the viewport and has a name', async ({
   await drawer(page).questionTab.click()
   await check('[role=dialog]', 16) // close, 3 tabs, 3 fields, add, file, title that takes the focus, samples, 5 to delete
   await drawer(page).displayTab.click()
-  // Close, 3 tabs, 2 themes, fullscreen, 3 turn sizes, 3 lengths, no-repeat, cards, 3 answer times.
-  await check('[role=dialog]', 18)
+  // Close, 3 tabs, 2 themes, fullscreen, 3 text sizes, margin; sound, voice, shake, flash, motion;
+  // 3 turn sizes, 3 lengths, no-repeat, cards, 3 answer times.
+  await check('[role=dialog]', 27)
 })
 
 test('at 320 px with 200% text the drawer options and the switch stay visible', async ({ page }) => {

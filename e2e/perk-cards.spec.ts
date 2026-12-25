@@ -54,6 +54,8 @@ test('one is chosen, the others show what was missed, and further clicks change 
   expect(shown).toHaveLength(3)
   await expect(cardStatus).toContainText(`Thẻ của em: ${title}.`)
   await expect(cardStatus).toContainText('được lưu khi ghi nhận lượt')
+  // While they turn over, they are too narrow to be clicked.
+  await result(page).root.evaluate((root) => Promise.all(root.getAnimations({ subtree: true }).map(({ finished }) => finished)))
   for (const place of [0, 2, 1]) await cards.nth(place).click({ force: true })
   expect(await cards.allTextContents()).toEqual(texts)
   await expect(cardStatus).toContainText(title)

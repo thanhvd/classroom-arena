@@ -1,6 +1,7 @@
 import { effect } from '@preact/signals'
 import { render } from 'preact'
 import { App } from './App'
+import './effects'
 import { toggleFullscreen } from './fullscreen'
 import { showMessage } from './messages'
 import { PRODUCT_NAME } from './product'
@@ -33,7 +34,8 @@ appState.value = loaded.state
 startSaving(loaded.canSave, (problem) => showMessage(SAVE_MESSAGES[problem]))
 
 effect(() => {
-  document.documentElement.dataset.theme = appState.value.settings.theme
+  const { theme, textSize, overscan, reduceMotion } = appState.value.settings
+  Object.assign(document.documentElement.dataset, { theme, textSize, overscan, reduceMotion })
 })
 document.title = PRODUCT_NAME
 addShortcut('f', () => void toggleFullscreen())

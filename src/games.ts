@@ -1,5 +1,6 @@
 import type { ComponentType } from 'preact'
 import { wheel } from './games/wheel'
+import type { SoundName } from './sound'
 
 /** A student as a game shows them. */
 export interface Player {
@@ -14,12 +15,31 @@ export interface Player {
   color: string
 }
 
-/** What the stage says from this moment on. */
+/** What the stage says from this moment on. The stage also plays a sound for it. */
 export interface Beat {
   /** Seconds from the start of the turn. */
   at: number
   text: string
   urgent?: boolean
+}
+
+/**
+ * Something the class hears or feels at a moment. The stage does it, as far as the settings allow. A
+ * shake or a flash less than a second after the one before is left out, so that nothing flashes too
+ * often. A game must not blink or shake by itself.
+ */
+export interface Cue {
+  /** Seconds from the start of the turn, after 0. */
+  at: number
+  /** Besides the sounds of the story texts and the result, which every game has. */
+  sound?: SoundName
+  /**
+   * From 0 to 1. The picture then moves by up to 2.5% of its smaller side, 20 px at most, so a
+   * background that fills it should reach that far beyond its edges.
+   */
+  shake?: number
+  /** From 0 to 1. Lights up what the game has drawn. */
+  flash?: number
 }
 
 export interface View {
@@ -37,6 +57,8 @@ export interface View {
   fillText: (text: string, x: number, y: number, maxWidth?: number) => void
   /** A color of the active theme, by the name of its variable in styles.css without the dashes. */
   color: (name: string) => string
+  /** 1, 1.25 or 1.5: how much larger the teacher wants labels, where there is room. */
+  textScale: number
 }
 
 /**
@@ -51,6 +73,8 @@ export interface Scene {
    * the end. With reduced motion these are the only pictures.
    */
   beats: Beat[]
+  /** In order. Must not tell who has been drawn before the picture does. */
+  cues?: Cue[]
   draw: (view: View, time: number) => void
   /** Text that changes all the time, such as a name; shown large above the picture. */
   label?: (time: number) => string

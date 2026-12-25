@@ -37,9 +37,12 @@ Needs Node.js 24 or later.
 | `src/Drawer.tsx` | Settings drawer, its tabs, display settings and rules for a turn, copies of unreadable data |
 | `src/Lobby.tsx` | Lobby with the game cards, and the controls it shares with the stage |
 | `src/games.ts` | What a game has to provide, and the list of games |
+| `src/sound.ts` | The sounds, a table of tones, and silence |
+| `src/voice.ts` | The voice: only a Vietnamese one that works on the device |
+| `src/effects.ts` | Joins a turn with sound and voice; the only place that does |
 | `src/games/` | One file per game, and `recorder.ts`, a stand-in canvas for their tests |
 | `src/turn.ts` | A turn from the draw to its record, its points and what became of them, and the only animation loop |
-| `src/paint.ts` | Draws the picture of a game sharply, and moving text quickly |
+| `src/paint.ts` | Draws the picture of a game sharply, and moving text quickly; shakes and lights it up |
 | `src/Stage.tsx` | Frame of every game: header, live name, picture, story text, progress, Space and swipe |
 | `src/Result.tsx` | Who was picked, and what the teacher does with it |
 | `src/QuestionPanel.tsx` | The oral test in the result: question, answer, clock, grades |
@@ -65,3 +68,17 @@ A command that is missing shows in red. To add a sign, add its name and the sign
 4. Add a test that finds the winners in what the game draws at the end, like `src/games/wheel.test.ts`.
 
 A game only answers what its picture looks like at a given second. Clock, size, start, cancel, reduced motion and result belong to the stage.
+
+Every game has these without any code: a sound for each story text and for the result, the voice, reduced motion, and text size and margin around the picture. For more:
+
+| Wanted | In the game |
+|---|---|
+| Another sound, a shake, a flash at a moment | An entry in `cues`, such as `{ at: 3.2, sound: 'tick', shake: 0.5, flash: 0.5 }` |
+| A sound that does not exist yet | A line in `SOUNDS` in `src/sound.ts` |
+| Larger labels with larger text | Multiply their size by `view.textScale`, where there is room |
+
+A game must not blink or shake by itself. The stage follows the settings and leaves out what comes too soon, so that nothing flashes more than three times a second. Measure a whole turn with `measureFlashes` from `e2e/flashes.ts`, as `e2e/presentation-settings.spec.ts` does for the wheel.
+
+## Sound and voice
+
+Names of students are given only to a voice that the browser reports as working on the device (`localService`). Every other voice sends the text to a server. Do not add a fallback.

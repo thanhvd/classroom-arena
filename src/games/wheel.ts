@@ -1,4 +1,4 @@
-import type { Beat, Game, Player, View } from '../games'
+import type { Beat, Cue, Game, Player, View } from '../games'
 import { WheelIcon } from '../icons'
 
 const CIRCLE = 2 * Math.PI
@@ -16,6 +16,8 @@ export const FAINT = 0.12
 /** Sectors per second at the pointer up to which they are clear, and from which they are faint. */
 const CLEAR_RATE = 1
 const FAINT_RATE = 2
+/** Seconds between two ticks at least. Faster ones would be a hum. */
+const TICK_PAUSE = 0.06
 const ORDER = ['thứ nhất', 'thứ hai', 'thứ ba']
 
 // Shares of the radius of the wheel.
@@ -93,6 +95,17 @@ export const wheel: Game = {
       ]
     })
 
+    // A tick when an edge passes the pointer, and a jolt when the wheel stops.
+    const passedAt = (time: number) => Math.floor(turnedAt(time) / sector + 0.5)
+    const cues: Cue[] = winners.map((_, i) => ({ at: i * part + spin, shake: 0.8, flash: 0.6 }))
+    const step = 0.005
+    for (let at = step, last = 0; winners.length > 0 && at < seconds; at += step) {
+      if (at - last < TICK_PAUSE || passedAt(at) === passedAt(at - step)) continue
+      cues.push({ at, sound: 'tick' })
+      last = at
+    }
+    cues.sort((a, b) => a.at - b.at)
+
     const texts = players.map(({ number, name, shortName }) =>
       players.length > MAX_SHORT_NAMES
         ? `${number}. ${name.split(' ').at(-1)}`
@@ -102,6 +115,7 @@ export const wheel: Game = {
     return {
       seconds,
       beats,
+      cues,
       label(time) {
         const player = players[Math.floor(pointerAt(time) + 0.5)]!
         return `${player.number}. ${player.name}`
@@ -188,7 +202,7 @@ function drawWheel(view: View, players: Player[], texts: string[], look: Look) {
     ctx.stroke()
     ctx.font = font(100)
     const length = ctx.measureText(texts[i]!).width / 100
-    const size = textSize(length, sector, radius)
+    const size = textSize(length, sector, radius, view.textScale)
     ctx.font = font(size)
     ctx.fillStyle = color('on-student')
     // The limit matters for system fonts whose letters are wider in small sizes.
@@ -245,7 +259,7 @@ function drawEarlier(view: View, players: Player[], texts: string[], earlier: nu
   ctx.textBaseline = 'middle'
   earlier.forEach((i, row) => {
     const text = texts[i]!
-    const line = Math.max(radius * 0.12, 16)
+    const line = Math.max(radius * 0.12, 16) * Math.min(view.textScale, 1.25) // two of 1.5 would reach the picked sector
     const [margin, padding] = [line * 0.2, line * 0.35]
     ctx.font = font(100)
     const length = ctx.measureText(text).width / 100
@@ -267,13 +281,13 @@ function drawEarlier(view: View, players: Player[], texts: string[], earlier: nu
 const font = (size: number) => `700 ${size}px system-ui, sans-serif`
 
 /** The largest size at which a name fits its sector. `length` is its width at size 1. */
-function textSize(length: number, sector: number, radius: number) {
+function textSize(length: number, sector: number, radius: number, textScale: number) {
   const outer = radius * NAME_OUTER
   const byLength = (outer - radius * NAME_INNER) / length
   // The inner end of the name is where the sector is narrowest. 1.15: letters with two accents.
   const slope = 2 * Math.tan(Math.min(sector / 2, 1))
   const byWidth = (slope * outer) / (1.15 + slope * length)
-  return Math.min(byLength, byWidth, radius * 0.13)
+  return Math.min(byLength, byWidth, radius * 0.13 * textScale)
 }
 
 function sectorPath(ctx: CanvasRenderingContext2D, radius: number, sector: number) {

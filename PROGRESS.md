@@ -13,8 +13,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 5 | add-question-bank | **done** | 456 unit, 271 browser | 247 of 283 trial school formulas work; the rest show their source or a red command. Not checked: Windows math fonts, files from real Excel, real screen reader, Firefox |
 | 6 | add-perk-cards | **done** | 466 unit, 299 browser | Not checked: real screen reader, Firefox, Safari, a real touch screen or projector |
 | 7 | add-oral-assessment | **done** | 514 unit, 366 browser | All tests also pass on Linux. Not checked: real Excel, real screen reader, Firefox, Safari, a really hidden tab |
-| 8 | add-presentation-settings | building | | |
-| 9 | add-game-marble-race (01) | waiting | | |
+| 8 | add-presentation-settings | **done** | 528 unit, 476 browser | Not checked: a real Vietnamese voice, sound in a classroom, whether a voice that Android calls local stays on the device, a real TV, a certified flash test, Firefox, Safari |
+| 9 | add-game-marble-race (01) | building | | |
 | 10 | add-game-duck-race (10) | waiting | | |
 | 11 | add-game-shrinking-zone (02) | waiting | | |
 | 12 | add-game-crew-vote (05) | waiting | | |
@@ -46,6 +46,9 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 2026-12-25 | Before a push, all tests also run on Linux in Docker | The first two CI runs failed on wider fonts, a missing math font and tests that depended on time |
 | 2026-12-25 | With a wide system font the result may be higher than the screen; its controls then stay in view | Names keep their 48 px. The CI computer has such a font (DejaVu Sans), Windows and macOS do not |
 | 2026-12-25 | Review 7: all findings about points, cards and copies are fixed before the commit, except three small ones | What the app says about stored points must be true |
+| 2026-12-25 | The MC voice uses only Vietnamese voices that the browser calls local | Other voices send the names of students to a server |
+| 2026-12-25 | Flashing is measured in a box of a third of the screen's width and height | WCAG derives its 341 x 256 px from a 1024 x 768 page. With a fixed box the result would depend on the pixels of a projector, not on what students see. It is not a certified test |
+| 2026-12-25 | Review 8: S1 to S5 and minor points 1, 3, 4 and 5 are fixed, also grade buttons that are cut off at 150%. Left: 2, 6, 7 and 8 | They need Safari, 300% text or a browser without working audio, or are cosmetic |
 
 ## Carried over to later changes
 
@@ -63,6 +66,7 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | add-game-stage-and-wheel | Fix the class, settings and winners at the start of a turn (Q-06). Never show a designation on the stage | Build report 3 |
 | add-game-stage-and-wheel | Space must not start a turn while a turn-size option has the focus (Q-05) | Build report 3 |
 | All game changes | Follow design D1 and D2 of add-game-stage-and-wheel: one file in `src/games/`, an icon, one line in `GAMES` in the order of the original, and a test that finds the winners in the final picture | Build report 4 |
+| All game changes | Sound, voice, silence, reduced motion and margin need no code. Extra effects are `cues` (sound, shake, flash), and labels use `view.textScale` | Build report 8 |
 | All game changes | No more than three flashes a second over a large area, measured and tested; draw text with `view.fillText` | Review 4 |
 | add-game-marble-race | Simulate inside `prepare`, skip that when there are no winners, and measure how long it takes | Build report 4 |
 | add-perk-cards, add-oral-assessment | A message is hidden behind an open result, so show feedback inside the result dialog | Build report 4 |

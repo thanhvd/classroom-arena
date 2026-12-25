@@ -3,6 +3,7 @@ import { drawerOpener } from './Drawer'
 import type { Game, Player, Scene } from './games'
 import { addMessage, clearMessage, showMessage } from './messages'
 import { listNames } from './roster'
+import type { Strength } from './paint'
 import { dealPerks, type Perk } from './perks'
 import { drawFrom } from './questions'
 import { designatedIds, drawStudents, eligibleStudents, endDesignation } from './selection'
@@ -234,7 +235,7 @@ export function recordTurn(): boolean {
 
 const LIST = new Intl.ListFormat('vi')
 /** Some of the picked students. Two with one name get their roll numbers, as in the result. */
-function listed(players: Player[], winners: Player[], field: 'name' | 'shortName' = 'name') {
+export function listed(players: Player[], winners: Player[], field: 'name' | 'shortName' = 'name') {
   const isDouble = (one: Player) => winners.some((other) => other !== one && other.name === one.name)
   return LIST.format(players.map((one) => (isDouble(one) ? `${one[field]} (số ${one.number})` : one[field])))
 }
@@ -271,14 +272,25 @@ effect(() => {
   showMessage(`Lượt đang chạy đã bị hủy vì lớp đang mở là “${name}”.`)
 })
 
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+/** The setting of the system. */
+export const systemMotion = matchMedia('(prefers-reduced-motion: reduce)')
+
+/** Whether still pictures take the place of motion. The app or the system can ask for it. */
+const lessMotion = () => appState.value.settings.reduceMotion || systemMotion.matches
+
+/** How strong shakes and flashes may be now. Beside still pictures there are none. */
+export function effectStrength(): Strength {
+  const { shake, reduceFlash } = appState.value.settings
+  const still = lessMotion()
+  return { shake: still ? 0 : shake / 100, flash: still || reduceFlash ? 0 : 1 }
+}
 
 /** The moment the stage shows. With reduced motion the picture changes only with the story text. */
 export const shownTime = computed(() => {
   const time = turnTime.value
   const running = turn.value
   if (!running) return 0
-  return reducedMotion.matches ? beatAt(running.scene, time).at : time
+  return lessMotion() ? beatAt(running.scene, time).at : time
 })
 
 /**
@@ -286,7 +298,7 @@ export const shownTime = computed(() => {
  * before the last story point a name beside it would look like the result.
  */
 export const showsLabel = computed(
-  () => !reducedMotion.matches || shownTime.value === turn.value?.scene.beats.at(-1)!.at,
+  () => !lessMotion() || shownTime.value === turn.value?.scene.beats.at(-1)!.at,
 )
 
 export function beatAt({ beats }: Scene, time: number) {

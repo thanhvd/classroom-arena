@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { STORAGE_KEY } from '../src/storage'
 import {
-  card, classTab, drawer, lobby, lobbyClass, message, openDisplaySettings, openStage, openWithSaved, result, saved, stage, withClasses,
+  card, classTab, cut, drawer, lobby, lobbyClass, message, openDisplaySettings, openStage, openWithSaved, result, saved, stage, withClasses,
 } from './helpers'
 
 const twelve = Array.from({ length: 12 }, (_, i) => `Trần Văn Em${i + 1}`)
@@ -415,7 +415,7 @@ test.describe('Space', () => {
     await drawer(page).turnSize(2).focus()
     await page.keyboard.press('Space')
     await expect(drawer(page).turnSize(2)).toBeChecked()
-    await drawer(page).root.getByRole('heading').click() // no control has the focus
+    await drawer(page).root.getByRole('heading', { name: 'Cài đặt' }).click() // no control has the focus
     await page.keyboard.press('Space')
     await expect(stage(page).banner).toBeEmpty()
     await drawer(page).close.click()
@@ -472,10 +472,10 @@ test('nobody can be picked: no game, the reason, and the class settings', async 
   }
 })
 
-test.describe('reduced motion', () => {
-  test.use({ contextOptions: { reducedMotion: 'reduce' } })
-  test('the picture changes only with the story text, and ends on the picked student', async ({ page }) => {
-    await openStage(page, { 'Lớp 6A': twelve })
+for (const source of ['system', 'app'] as const) {
+  test(`reduced motion (${source}): the picture changes only with the story text, and ends on the picked student`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: source === 'system' ? 'reduce' : 'no-preference' })
+    await openStage(page, { 'Lớp 6A': twelve }, { settings: { reduceMotion: source === 'app' } })
     await stage(page).start.click()
     const pictures: [string, string][] = []
     const names = new Set<string>()
@@ -495,32 +495,11 @@ test.describe('reduced motion', () => {
     await run(page, 600)
     await expect(result(page).names).toContainText(live.split('. ')[1]!)
   })
-})
+}
 
 test.describe('layout', () => {
   const long = ['Nguyễn Phan Hoàng Gia Bảo Long Thành Đạt', 'W'.repeat(70), 'Nguyễn Hoàng Phương Quỳnh']
   const sixty = Array.from({ length: 60 }, (_, i) => long[i % 3]!)
-  /** Elements of the stage that lie partly outside the viewport, or hold more than they show. */
-  const cut = (page: Page) =>
-    page.evaluate(() =>
-      [...document.querySelectorAll('.stage *, .result, .result *')]
-        .filter((element) => {
-          if (element.matches('svg *, .progress, .unseen')) return false
-          const box = element.getBoundingClientRect()
-          const inResult = element.closest('.result') !== null
-          return (
-            box.width > 0 &&
-            box.height > 0 &&
-            (box.left < -0.5 || box.right > innerWidth + 0.5 ||
-              (!inResult && (box.top < -0.5 || box.bottom > innerHeight + 0.5)) ||
-              element.scrollWidth > Math.max(element.clientWidth, 1) + 1)
-          )
-        })
-        .map((element) => {
-          const { left, top, right, bottom } = element.getBoundingClientRect()
-          return `${element.tagName}.${element.className} ${[left, top, right, bottom].map(Math.round)} ${element.scrollWidth}/${element.clientWidth}`
-        }),
-    )
   for (const [w, h] of [[320, 640], [568, 320], [1280, 720], [1920, 1080]] as const) {
     test(`nothing is cut off at ${w} x ${h}, before, during and after a turn`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h })

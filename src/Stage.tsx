@@ -12,7 +12,7 @@ import { nobodyLeftText } from './selection'
 import { addShortcut } from './shortcuts'
 import { activeClass, appState } from './state'
 import {
-  beatAt, leaveStage, playersOf, recordTurn, shownTime, showsLabel, startTurn, turn, turnShare,
+  beatAt, effectStrength, leaveStage, playersOf, recordTurn, shownTime, showsLabel, startTurn, turn, turnShare,
 } from './turn'
 
 /** Way of a finger or mouse, in pixels, that counts as a swipe. */
@@ -128,9 +128,10 @@ function LiveLabel({ label, hint }: { label: (time: number) => string; hint: str
 /** Always there, because screen readers announce changes only in an area they already know. */
 function Banner() {
   const beat = useComputed(() => (turn.value ? beatAt(turn.value.scene, shownTime.value) : null))
+  const text = beat.value?.text ?? ''
   return (
-    <div role="status" class={`banner${beat.value?.urgent ? ' urgent' : ''}`}>
-      {beat.value?.text}
+    <div role="status" class={`banner${beat.value?.urgent ? ' urgent' : ''}`} style={`--length: ${text.length}`}>
+      {text}
     </div>
   )
 }
@@ -149,19 +150,19 @@ interface PictureProps {
 function Picture({ scene, name, onSwipe }: PictureProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const pressed = useRef<{ x: number; y: number } | null>(null)
-  const { theme } = appState.value.settings
+  const { theme, textSize } = appState.value.settings
   const [ratio, setRatio] = useState(devicePixelRatio)
 
   useLayoutEffect(() => {
     const paint = scenePainter(canvas.current!, scene)
-    const stop = effect(() => paint(shownTime.value))
-    const observer = new ResizeObserver(() => paint(shownTime.peek()))
+    const stop = effect(() => paint(shownTime.value, effectStrength()))
+    const observer = new ResizeObserver(() => paint(shownTime.peek(), effectStrength()))
     observer.observe(canvas.current!)
     return () => {
       stop()
       observer.disconnect()
     }
-  }, [scene, theme, ratio])
+  }, [scene, theme, textSize, ratio])
 
   // A window moved to a projector can keep its size and still have other pixels.
   useLayoutEffect(() => {

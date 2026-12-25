@@ -5,7 +5,7 @@ import { useDropRestOfDoubleClick } from './doubleClick'
 import { openDrawer, TurnSizeOptions } from './Drawer'
 import { fullscreenSupported, isFullscreen, toggleFullscreen } from './fullscreen'
 import { GAMES, type Game } from './games'
-import { FullscreenIcon, MoonIcon, SettingsIcon } from './icons'
+import { FullscreenIcon, MoonIcon, SettingsIcon, SoundIcon } from './icons'
 import { PRODUCT_NAME } from './product'
 import { eligibleStudents, nobodyLeftText } from './selection'
 import { activeClass, appState, changeSettings } from './state'
@@ -96,9 +96,10 @@ export function CallableCount() {
   )
 }
 
-/** Theme, fullscreen and settings, for lobby and stage. */
+/** Theme, sound, fullscreen and settings, for lobby and stage. */
 export function AppControls({ settingsButton }: { settingsButton?: Ref<HTMLButtonElement> }) {
-  const dark = appState.value.settings.theme === 'dark'
+  const { theme, sound } = appState.value.settings
+  const dark = theme === 'dark'
   return (
     <>
       <button
@@ -110,6 +111,16 @@ export function AppControls({ settingsButton }: { settingsButton?: Ref<HTMLButto
         onClick={() => changeSettings({ theme: dark ? 'light' : 'dark' })}
       >
         <MoonIcon />
+      </button>
+      <button
+        type="button"
+        class="button icon-button"
+        aria-label="Bật âm thanh"
+        title={sound ? 'Tắt âm thanh' : 'Bật âm thanh'}
+        aria-pressed={sound}
+        onClick={() => changeSettings({ sound: !sound })}
+      >
+        <SoundIcon on={sound} />
       </button>
       {fullscreenSupported && (
         <button

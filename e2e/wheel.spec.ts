@@ -30,11 +30,11 @@ for (const count of [1, 2, 12, 60]) {
   test(`with ${count} students the wheel stops on the student of the result`, async ({ page }) => {
     await openStage(page, { 'Lớp 6A': names(count) })
     await stage(page).start.click()
-    await run(page, 6900)
+    await run(page, 7400) // the picture lights up for a moment when the wheel stops
     const live = await stage(page).live.textContent()
     const number = parseInt(live!)
     expect(await colorAtPointer(page)).toBe(await colorOf(page, number))
-    await run(page, 1000)
+    await run(page, 500)
     await expect(stage(page).live).toHaveText(live!)
     await run(page, 200)
     await expect(result(page).names).toHaveText(`Số ${number} Trần Văn Em${number}`)
@@ -48,7 +48,7 @@ test('three students: three stops, in the order of the result', async ({ page })
   await stage(page).start.click()
   const stops: string[] = []
   for (let i = 0; i < 3; i++) {
-    await run(page, i === 0 ? 1800 : 2667)
+    await run(page, i === 0 ? 2200 : 2667)
     await expect(stage(page).banner).toContainText(`Em ${['thứ nhất', 'thứ hai', 'thứ ba'][i]}: `)
     const live = (await stage(page).live.textContent())!
     await expect(stage(page).banner).toContainText(live.split('. ')[1]!)
@@ -66,7 +66,7 @@ test('a resize during the turn: same student, and a sharp picture in the new siz
   await stage(page).start.click()
   await run(page, 3000)
   await page.setViewportSize({ width: 500, height: 800 })
-  await run(page, 3900)
+  await run(page, 4400)
   const live = (await stage(page).live.textContent())!
   const number = parseInt(live)
   expect(await colorAtPointer(page)).toBe(await colorOf(page, number))

@@ -7,6 +7,9 @@ export type Theme = (typeof THEMES)[number]
 export const TURN_SIZES = [1, 2, 3] as const
 export const TURN_SECONDS = [8, 15, 20] as const
 export const ANSWER_SECONDS = [30, 60, 90] as const
+/** In percent. */
+export const TEXT_SIZES = [100, 125, 150] as const
+export const SHAKE_STEP = 5
 
 /** These apply to all classes. */
 export interface Settings {
@@ -20,6 +23,17 @@ export interface Settings {
   perks: boolean
   /** Length of the clock for an answer. */
   answerSeconds: (typeof ANSWER_SECONDS)[number]
+  sound: boolean
+  /** Whether a voice opens a turn and reads out the names. */
+  voice: boolean
+  textSize: (typeof TEXT_SIZES)[number]
+  /** A margin for screens that crop the edges. */
+  overscan: boolean
+  /** How strongly the picture may shake, from 0 to 100 in steps of `SHAKE_STEP`. */
+  shake: number
+  reduceFlash: boolean
+  /** The system can ask for this too; see `lessMotion`. */
+  reduceMotion: boolean
 }
 
 /**
@@ -76,7 +90,10 @@ export interface AppState {
 
 export const defaultState: AppState = {
   version: 1,
-  settings: { theme: 'light', turnSize: 1, turnSeconds: 15, noRepeat: true, perks: true, answerSeconds: 60 },
+  settings: {
+    theme: 'light', turnSize: 1, turnSeconds: 15, noRepeat: true, perks: true, answerSeconds: 60,
+    sound: true, voice: false, textSize: 100, overscan: false, shake: 70, reduceFlash: false, reduceMotion: false,
+  },
   classes: [
     {
       id: 'sample',
@@ -231,6 +248,9 @@ export function parseState(text: string): AppState | null {
   if (!isRecord(data) || data.version !== 1) return null
   const settings = isRecord(data.settings) ? data.settings : {}
   const defaults = defaultState.settings
+  const { shake } = settings
+  const onOff = (key: 'noRepeat' | 'perks' | 'sound' | 'voice' | 'overscan' | 'reduceFlash' | 'reduceMotion') =>
+    typeof settings[key] === 'boolean' ? settings[key] : defaults[key]
   const classes = parseClasses(data.classes)
   const { questions = defaultState.questions } = data // older data has none
   if (!classes || !Array.isArray(questions) || !questions.every(isQuestion)) return null
@@ -243,10 +263,17 @@ export function parseState(text: string): AppState | null {
       turnSize: TURN_SIZES.find((size) => size === settings.turnSize) ?? defaults.turnSize,
       turnSeconds:
         TURN_SECONDS.find((seconds) => seconds === settings.turnSeconds) ?? defaults.turnSeconds,
-      noRepeat: typeof settings.noRepeat === 'boolean' ? settings.noRepeat : defaults.noRepeat,
-      perks: typeof settings.perks === 'boolean' ? settings.perks : defaults.perks,
+      noRepeat: onOff('noRepeat'),
+      perks: onOff('perks'),
       answerSeconds:
         ANSWER_SECONDS.find((seconds) => seconds === settings.answerSeconds) ?? defaults.answerSeconds,
+      sound: onOff('sound'),
+      voice: onOff('voice'),
+      textSize: TEXT_SIZES.find((size) => size === settings.textSize) ?? defaults.textSize,
+      overscan: onOff('overscan'),
+      shake: isCount(shake) && Number(shake) <= 100 && Number(shake) % SHAKE_STEP === 0 ? Number(shake) : defaults.shake,
+      reduceFlash: onOff('reduceFlash'),
+      reduceMotion: onOff('reduceMotion'),
     },
     classes,
     activeClassId: (classes.find(({ id }) => id === data.activeClassId) ?? classes[0]!).id,

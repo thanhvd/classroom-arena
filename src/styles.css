@@ -65,6 +65,42 @@
   --shadow: #00000080;
 }
 
+/* Text size and margin, set by the teacher. Sizes in rem follow the text size of the page; those that
+   follow the screen are multiplied by --scale. */
+:root {
+  --scale: 1;
+  --edge-x: 0px;
+  --edge-y: 0px;
+  --free-width: calc(100vw - 2 * var(--edge-x));
+}
+
+:root:is([data-text-size='125'], [data-text-size='150']) {
+  --scale: 1.25;
+  font-size: 125%;
+}
+
+/* On smaller screens there is no room for more than 125%. */
+@media (width > 40rem) and (height > 30rem) {
+  :root[data-text-size='150'] {
+    --scale: 1.5;
+    font-size: 150%;
+  }
+
+  .size-limit {
+    display: none;
+  }
+}
+
+:root:not([data-text-size='150']) .size-limit {
+  display: none;
+}
+
+/* Old TVs crop a share of width and height. Nothing but backdrops goes beyond this margin. */
+:root[data-overscan='true'] {
+  --edge-x: 4.2vw;
+  --edge-y: 4.2vh;
+}
+
 *,
 ::before,
 ::after {
@@ -73,6 +109,7 @@
 
 body {
   margin: 0;
+  padding: var(--edge-y) var(--edge-x);
   background: var(--page);
   color: var(--text);
   font: 1rem/1.5 system-ui, sans-serif;
@@ -321,14 +358,15 @@ textarea.field {
   line-height: 1.3;
 }
 
-/* Stage */
+/* Stage. With larger text the picture keeps its size, or its labels would shrink: the height comes from
+   the space around the texts, which is in px here and gets smaller. */
 
 .stage {
   display: grid;
-  grid-template-rows: auto auto minmax(10rem, 1fr) auto auto;
+  grid-template-rows: auto auto minmax(160px, 1fr) max-content auto;
   grid-template-columns: minmax(0, 1fr);
-  height: 100vh;
-  height: 100dvh;
+  height: calc(100vh - 2 * var(--edge-y));
+  height: calc(100dvh - 2 * var(--edge-y));
   overflow-x: clip;
 }
 
@@ -336,7 +374,7 @@ textarea.field {
   display: flex;
   align-items: center;
   gap: 0.5rem 1rem;
-  padding: 0.5rem 1rem;
+  padding: calc(8px / var(--scale)) 1rem;
   border-bottom: 1px solid var(--line);
 }
 
@@ -345,23 +383,34 @@ textarea.field {
   min-width: 0;
 }
 
+.stage-header .button {
+  min-height: 44px;
+}
+
+.stage-header .buttons {
+  flex: none;
+}
+
 .stage-title h1 {
   font-size: 1.25rem;
+  line-height: max(1.1, 1.2 / var(--scale));
 }
 
 .stage-title p {
   font-weight: 600;
+  line-height: max(1.1, 1.5 / var(--scale));
 }
 
 /* One line whatever the name, so that the picture keeps its size: long names get smaller, and
-   extremely long ones wrap within the same height. */
+   extremely long ones wrap within the same height. More than 1.25 times as large would shrink the
+   picture. */
 .live {
-  --size: clamp(1.75rem, min(6vw, 8vh), 4.5rem);
+  --size: calc(clamp(28px, min(6vw, 8vh), 72px) * min(var(--scale), 1.25));
   display: grid;
   place-content: center;
-  height: calc(1.3 * var(--size));
+  height: calc(max(1.15, 1.3 / var(--scale)) * var(--size));
   padding: 0 1rem;
-  font-size: min(var(--size), calc((100vw - 2rem) / (0.62 * var(--length))));
+  font-size: min(var(--size), calc((var(--free-width) - 2rem) / (0.62 * var(--length))));
   font-weight: 800;
   line-height: 1.2;
   text-align: center;
@@ -369,7 +418,7 @@ textarea.field {
 
 .hint {
   color: var(--text-soft);
-  font-size: min(1.5rem, calc((100vw - 2rem) / (0.55 * var(--length))));
+  font-size: min(1.5rem, calc((var(--free-width) - 2rem) / (0.55 * var(--length))));
   font-weight: 600;
 }
 
@@ -403,25 +452,26 @@ textarea.field {
   display: grid;
   grid-row: 4;
   place-items: center;
-  min-height: 5rem;
-  padding: 0.5rem 1rem;
+  min-height: 80px; /* of the start button and of one line of text, so that nothing moves */
+  padding: 1px 1rem;
 }
 
 .start {
   max-width: 100%;
-  min-height: 3.75rem;
-  padding: 0.5rem clamp(1rem, 10vw, 2.5rem);
+  min-height: 60px;
+  padding: 4px clamp(1rem, 10vw, 2.5rem);
   border-radius: 2rem;
   font-size: 1.5rem;
 }
 
 .banner {
   max-width: 100%;
-  padding: 0.5rem 1.5rem;
+  padding: calc(8px / var(--scale)) 1.5rem;
   border-radius: 2rem;
   background: var(--selected);
   color: var(--on-selected);
-  font-size: clamp(1.125rem, 2.2vw, 2rem);
+  /* One line, except on narrow screens. */
+  font-size: clamp(1.125rem, min(2.2vw * var(--scale), (var(--free-width) - 5rem) / (0.6 * var(--length))), 2rem);
   font-weight: 700;
   line-height: 1.3;
   text-align: center;
@@ -440,7 +490,7 @@ textarea.field {
 
 .progress {
   grid-row: 5;
-  height: 0.5rem;
+  height: 8px;
   background: var(--accent);
   transform-origin: left;
 }
@@ -460,8 +510,13 @@ textarea.field {
     display: none;
   }
 
+  .stage-header {
+    padding-inline: 8px;
+  }
+
   .stage-header .button {
-    width: 2.75rem;
+    width: 44px; /* five in a row, also with large text */
+    min-height: 44px;
     padding: 0;
   }
 }
@@ -503,7 +558,7 @@ textarea.field {
   .live {
     grid-area: 2 / 1;
     height: auto;
-    font-size: min(2rem, calc((45vw - 2rem) / (0.31 * var(--length))));
+    font-size: min(2rem, calc((0.45 * var(--free-width) - 2rem) / (0.31 * var(--length))));
   }
 
   .picture,
@@ -516,17 +571,18 @@ textarea.field {
   }
 
   .banner {
-    padding: 0.375rem 1rem;
+    padding: 0.25rem 1rem;
     border-radius: 1.25rem;
     font-size: 1rem;
+    line-height: 1.2;
   }
 }
 
 /* Result */
 
 .dialog.result {
-  width: min(70rem, 100% - 1rem);
-  max-height: calc(100% - 1rem);
+  width: min(70rem, 100% - 1rem - 2 * var(--edge-x));
+  max-height: calc(100% - 1rem - 2 * var(--edge-y));
   padding: clamp(0.75rem, 2vw, 2rem);
   border: 6px solid var(--board-frame);
   text-align: center;
@@ -534,7 +590,7 @@ textarea.field {
 
 .kicker {
   color: var(--text-soft);
-  font-size: clamp(1.125rem, 2.5vw, 2rem);
+  font-size: clamp(1.125rem, 2.5vw * var(--scale), 2rem);
   font-weight: 700;
 }
 
@@ -542,16 +598,16 @@ textarea.field {
   display: grid;
   gap: 0.5em;
   margin: 0.4em 0 0.6em;
-  font-size: clamp(1.75rem, min(7vw, 14vh), 6rem);
+  font-size: clamp(1.75rem, min(7vw, 14vh) * var(--scale), 6rem);
   line-height: 1.2;
 }
 
 .winners[data-count='2'] {
-  font-size: clamp(1.75rem, min(6vw, 11vh), 5rem);
+  font-size: clamp(1.75rem, min(6vw, 11vh) * var(--scale), 5rem);
 }
 
 .winners[data-count='3'] {
-  font-size: clamp(1.75rem, min(5vw, 8vh), 4rem);
+  font-size: clamp(1.75rem, min(5vw, 8vh) * var(--scale), 4rem);
 }
 
 /* With cards below, everything still fits on a low wide screen without scrolling. */
@@ -561,11 +617,11 @@ textarea.field {
 }
 
 .winners[data-count='2']:has(+ .perk-status) {
-  font-size: clamp(1.75rem, min(4.5vw, max(3rem, 7vh)), 5rem);
+  font-size: clamp(1.75rem, min(4.5vw * var(--scale), max(3rem, 7vh * var(--scale))), 5rem);
 }
 
 .winners[data-count='3']:has(+ .perk-status) {
-  font-size: clamp(1.75rem, min(3.75vw, max(3rem, 6.5vh)), 4rem);
+  font-size: clamp(1.75rem, min(3.75vw * var(--scale), max(3rem, 6.5vh * var(--scale))), 4rem);
 }
 
 .winners:focus {
@@ -586,7 +642,7 @@ textarea.field {
 
 .perk-status {
   margin-bottom: 0.5rem;
-  font-size: clamp(1.125rem, 2vw, 1.5rem);
+  font-size: clamp(1.125rem, 2vw * var(--scale), 1.5rem);
 }
 
 /* Read out, but on the screen it would repeat the card. */
@@ -629,7 +685,7 @@ textarea.field {
   background: var(--board);
   color: var(--on-board);
   font: inherit;
-  font-size: clamp(1rem, 1.5vw, 1.25rem);
+  font-size: clamp(1rem, 1.5vw * var(--scale), 1.25rem);
   line-height: 1.3;
   overflow-wrap: anywhere;
   cursor: pointer;
@@ -677,6 +733,11 @@ textarea.field {
     margin-bottom: calc(-1 * clamp(0.75rem, 2vw, 2rem));
     padding: 0.5rem 0 clamp(0.75rem, 2vw, 2rem);
     background: var(--surface);
+    box-shadow: 0 1px 0 var(--surface); /* covers what rounding leaves open */
+  }
+
+  .dialog.result:not(.asking) {
+    scroll-padding-bottom: 7rem; /* a focused card does not lie under them */
   }
 }
 
@@ -694,7 +755,7 @@ textarea.field {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  width: min(84rem, 100% - 1rem);
+  width: min(84rem, 100% - 1rem - 2 * var(--edge-x));
   padding: clamp(0.625rem, 1.5vw, 1rem);
 }
 
@@ -712,7 +773,7 @@ textarea.field {
 .asking .winners[data-count] {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   gap: 0.25rem 1rem;
-  font-size: clamp(1.25rem, min(2vw, 3.6vh), 2.5rem);
+  font-size: clamp(1.25rem, min(2vw, 3.6vh) * var(--scale), 2.5rem);
 }
 
 .asking .perk-status {
@@ -754,7 +815,7 @@ textarea.field {
   padding: 0 0.75rem;
   border: 3px solid transparent;
   border-radius: 0.5rem;
-  font-size: clamp(2rem, 6vh, 4rem);
+  font-size: clamp(2rem, 6vh * var(--scale), 4rem);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
@@ -777,7 +838,7 @@ textarea.field {
   border-radius: 0.5rem;
   background: var(--page);
   color: var(--text);
-  font-size: clamp(1.25rem, min(2.6vw, 4vh), 3rem);
+  font-size: clamp(1.25rem, min(2.6vw, 4vh) * var(--scale), 3rem);
   line-height: 1.35;
   text-align: left;
 }
@@ -823,6 +884,83 @@ textarea.field {
   }
 }
 
+/* Larger text on a low wide screen: names and cards give way, so that all cards can be seen at once,
+   and beside a question also its grades and the last buttons. */
+@media (width > 40rem) and (30rem < height <= 56rem) {
+  :root:is([data-text-size='125'], [data-text-size='150']) .result {
+    .kicker,
+    .perk-status,
+    .result-status {
+      line-height: 1.25;
+    }
+
+    .perks {
+      margin-bottom: 0.5rem;
+    }
+
+    .button {
+      min-height: 44px;
+      padding-block: 2px;
+    }
+
+    .perk {
+      flex-flow: row wrap;
+      column-gap: 0.5rem;
+      min-height: 2.75rem;
+      padding: 0.25rem 0.5rem;
+    }
+
+    /* The longest name gets one line if that leaves it large enough. */
+    &:not(.asking) .winners:has(+ .perk-status) {
+      --line: calc((var(--free-width) - 8rem) / (0.6 * var(--length)));
+      gap: 0.2em;
+      margin: 0.15em 0 0.25em;
+      font-size: min(7vw * var(--scale), max(13vh, 1.1 * var(--line))); /* there is room for a second line */
+    }
+
+    &:not(.asking) .winners[data-count='2']:has(+ .perk-status) {
+      font-size: max(48px, min(7vh * var(--scale), var(--line)));
+    }
+
+    &:not(.asking) .winners[data-count='3']:has(+ .perk-status) {
+      font-size: max(48px, min(7.5vh, var(--line)));
+    }
+
+    &.asking {
+      gap: 6px;
+
+      .perk {
+        min-height: 44px;
+        padding-block: 2px;
+      }
+
+      .clock {
+        line-height: 1;
+      }
+
+      .perk-status {
+        font-size: 1rem;
+      }
+
+      /* Very long ones get two lines each. */
+      .winners[data-count='3'] {
+        font-size: max(1.1rem, min(2vw * var(--scale), 3.6vh * var(--scale), (var(--free-width) - 8rem) / (0.9 * var(--length))));
+      }
+
+      > .question-area:nth-child(n) {
+        min-height: 6rem;
+        padding-block: 0.375rem;
+      }
+
+      /* The text above names the chosen one. Not removed, because it has the focus. */
+      .perks:has(.chosen) {
+        position: absolute;
+        clip-path: inset(50%);
+      }
+    }
+  }
+}
+
 /* Settings drawer */
 
 .backdrop {
@@ -834,11 +972,11 @@ textarea.field {
 
 .drawer {
   position: fixed;
-  inset: 0 0 0 auto;
+  inset: var(--edge-y) var(--edge-x) var(--edge-y) auto;
   z-index: 2;
   display: flex;
   flex-direction: column;
-  width: min(28rem, 100%);
+  width: min(28rem, 100% - 2 * var(--edge-x));
   background: var(--page);
   box-shadow: 0 0 2rem var(--shadow);
   animation: drawer-in 0.2s ease-out;
@@ -885,6 +1023,13 @@ textarea.field {
   color: var(--on-selected);
   text-decoration: underline 3px; /* also visible with forced colors */
   text-underline-offset: 0.375rem;
+}
+
+@media (max-height: 30rem) {
+  .drawer-header,
+  .tabs {
+    padding-block: 0.25rem; /* leaves more room for the settings */
+  }
 }
 
 .drawer-body {
@@ -961,7 +1106,7 @@ textarea.field {
 }
 
 .switch-label {
-  flex: 1;
+  flex: 1 1 8rem; /* with little room the switch moves below its text */
 }
 
 .switch-track {
@@ -991,6 +1136,23 @@ textarea.field {
 [aria-checked='true'] .switch-track::before {
   margin-left: auto;
   background: var(--on-accent);
+}
+
+.slider {
+  display: flex;
+  flex-wrap: wrap; /* for enlarged text on narrow screens */
+  justify-content: space-between;
+  gap: 0 1rem;
+  font-weight: 600;
+}
+
+.slider input {
+  flex: 1 0 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  margin: 0;
+  accent-color: var(--on-selected);
+  cursor: pointer;
 }
 
 .stack {
@@ -1184,7 +1346,8 @@ math .bold {
 /* Dialogs */
 
 .dialog {
-  width: min(28rem, 100% - 2rem);
+  width: min(28rem, 100% - 2rem - 2 * var(--edge-x));
+  max-height: calc(100% - 2rem - 2 * var(--edge-y));
   padding: 1.25rem;
   border: 1px solid var(--line-strong);
   border-radius: 0.75rem;
@@ -1217,15 +1380,15 @@ math .bold {
 
 /* On the stage they float above the bar with the start button. */
 :root:has(.stage) .messages {
-  bottom: 6rem;
+  bottom: calc(6rem + var(--edge-y));
 }
 
 .messages {
   position: fixed;
-  right: 1rem;
-  bottom: 1rem;
+  right: calc(1rem + var(--edge-x));
+  bottom: calc(1rem + var(--edge-y));
   z-index: 3;
-  max-width: min(26rem, 100% - 2rem);
+  max-width: min(26rem, 100% - 2rem - 2 * var(--edge-x));
   pointer-events: none; /* never covers a control */
 }
 
@@ -1236,6 +1399,11 @@ math .bold {
   box-shadow: 0 0.25rem 1rem var(--shadow);
   color: var(--on-message);
   font-weight: 600;
+}
+
+/* The system or the app asks for less motion. */
+:root[data-reduce-motion='true'] :is(.drawer, .perk.open) {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

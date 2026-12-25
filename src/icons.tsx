@@ -14,6 +14,13 @@ export const MoonIcon = () => (
   </Icon>
 )
 
+export const SoundIcon = ({ on }: { on: boolean }) => (
+  <Icon>
+    <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />
+    <path d={on ? 'M15.5 9a4.5 4.5 0 0 1 0 6M18 6a9 9 0 0 1 0 12' : 'M16 9.5l5 5M21 9.5l-5 5'} />
+  </Icon>
+)
+
 export const FullscreenIcon = () => (
   <Icon>
     <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />

@@ -4,7 +4,7 @@ type Matrix = [number, number, number, number, number, number]
 type Point = [number, number]
 
 /** For tests: a canvas that remembers where each text, box and outline was drawn, and every step. */
-export function recorder(width: number, height: number) {
+export function recorder(width: number, height: number, textScale = 1) {
   let matrix: Matrix = [1, 0, 0, 1, 0, 0]
   let settings: Record<string, unknown> = { font: '10px x', globalAlpha: 1, clipped: false }
   const saved: [Matrix, typeof settings][] = []
@@ -83,6 +83,7 @@ export function recorder(width: number, height: number) {
     ctx,
     width,
     height,
+    textScale,
     color: (name) => {
       colors.push(name)
       return name

@@ -87,7 +87,7 @@ describe('stops on the winners', () => {
           for (const size of [2, 3]) {
             const winners = [...players].sort(() => Math.random() - 0.5).slice(0, size)
             const scene = wheel.prepare(players, winners, 8)
-            const { view, texts, boxes } = recorder(width, height)
+            const { view, texts, boxes } = recorder(width, height, size === 3 ? 1.5 : 1)
             scene.draw(view, 8)
             for (const { number } of winners) {
               const seen = texts.filter(({ text, corners }) => parseInt(text) === number && corners.every((corner) => inside(corner, width, height)))
@@ -191,6 +191,47 @@ test('with many students the picture is closer when the wheel stops, and whole b
   }
   expect(sizeAt(2)).toBeCloseTo(sizeAt(0))
   expect(sizeAt(scene.beats.at(-1)!.at)).toBeGreaterThanOrEqual(24)
+})
+
+describe('ticks and stops', () => {
+  const ticksOf = (scene: Scene) => scene.cues!.filter(({ sound }) => sound === 'tick').map(({ at }) => at)
+
+  test.each([1, 12, 60])('with %i students each tick is a sector passing, and they get slower', (count) => {
+    const players = somePlayers(count)
+    const scene = wheel.prepare(players, [players[0]!], 8)
+    const ticks = ticksOf(scene)
+    expect(ticks.length).toBeGreaterThan(1)
+    for (const at of ticks) {
+      const [before, after] = [at - 0.006, at + 0.001].map((time) => {
+        const edges = look(scene, time).map(({ angle }) => (angle / (2 * Math.PI)) * count - 0.5)
+        return edges[0]! - Math.floor(edges[0]!)
+      })
+      expect(after!, `at ${at}`).toBeLessThan(before!) // the edge has just passed angle 0
+    }
+    const gaps = ticks.slice(1).map((at, i) => at - ticks[i]!)
+    expect(Math.min(...gaps)).toBeGreaterThan(0.059)
+    const slowing = gaps.slice(-5)
+    expect(slowing).toEqual([...slowing].sort((a, b) => a - b))
+  })
+
+  test('it is still after each stop, which has one shake and one flash', () => {
+    const players = somePlayers(35, (i) => `Trần Em ${i}x`)
+    const winners = [players[30]!, players[4]!, players[17]!]
+    const scene = wheel.prepare(players, winners, 8)
+    const stops = stopsOf(scene, winners).map(({ at }) => at)
+    expect(scene.cues!.filter(({ shake, flash }) => shake && flash).map(({ at }) => at)).toEqual(stops)
+    for (const stop of stops) expect(ticksOf(scene).filter((at) => at > stop && at < stop + 0.99)).toEqual([])
+  })
+})
+
+test('larger text makes the names of a small class larger, as far as they fit', () => {
+  const sizes = [1, 1.25, 1.5].map((textScale) => {
+    const { view, texts } = recorder(800, 500, textScale)
+    wheel.prepare(somePlayers(3, () => 'An'), [], 15).draw(view, 0)
+    return texts[0]!.size
+  })
+  expect(sizes[1]! / sizes[0]!).toBeCloseTo(1.25)
+  expect(sizes[2]! / sizes[0]!).toBeCloseTo(1.5)
 })
 
 test.each([1, 2, 3, 5, 12, 20, 21, 35, 60])('no name crosses its sector or the wheel with %i', (count) => {

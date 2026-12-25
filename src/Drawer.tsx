@@ -9,8 +9,12 @@ import { fullscreenSupported, isFullscreen, toggleFullscreen } from './fullscree
 import { CloseIcon } from './icons'
 import { showMessage } from './messages'
 import { QuestionTab } from './QuestionTab'
-import { ANSWER_SECONDS, appState, changeSettings, TURN_SECONDS, TURN_SIZES, type Theme } from './state'
+import {
+  ANSWER_SECONDS, appState, changeSettings, SHAKE_STEP, TEXT_SIZES, TURN_SECONDS, TURN_SIZES, type Theme,
+} from './state'
 import { unreadableCopies } from './storage'
+import { systemMotion } from './turn'
+import { hasVoice, lookForVoice } from './voice'
 
 /** Index in TABS; remembered until the page is closed. */
 const openTab = signal(0)
@@ -243,27 +247,70 @@ export function TurnSizeOptions() {
 }
 
 const TURN_LENGTH_OPTIONS = TURN_SECONDS.map((seconds) => [seconds, `${seconds} giây`] as const)
+const TEXT_SIZE_OPTIONS = TEXT_SIZES.map((size) => [size, `${size}%`] as const)
 const ANSWER_TIME_OPTIONS = ANSWER_SECONDS.map((seconds) => [seconds, `${seconds} giây`] as const)
 
 interface SwitchProps {
   on: boolean
   onToggle: () => void
+  /** Read out with the switch. */
+  note?: string | false
   children: ComponentChildren
 }
 
-function Switch({ on, onToggle, children }: SwitchProps) {
+function Switch({ on, onToggle, note, children }: SwitchProps) {
+  const noteId = useId()
   return (
-    <button type="button" class="group switch" role="switch" aria-checked={on} onClick={onToggle}>
-      <span class="switch-label">{children}</span>
-      <span class="switch-track" />
-    </button>
+    <div class="stack">
+      <button
+        type="button"
+        class="group switch"
+        role="switch"
+        aria-checked={on}
+        aria-describedby={note ? noteId : undefined}
+        onClick={onToggle}
+      >
+        <span class="switch-label">{children}</span>
+        <span class="switch-track" />
+      </button>
+      {note && (
+        <p class="note" id={noteId}>
+          {note}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function ShakeSlider() {
+  const { shake } = appState.value.settings
+  const id = useId()
+  return (
+    <div class="group slider">
+      <label for={id}>Độ rung của hình</label>
+      <span aria-hidden="true">{shake}%</span>
+      <input
+        type="range"
+        id={id}
+        min={0}
+        max={100}
+        step={SHAKE_STEP}
+        value={shake}
+        aria-valuetext={`${shake}%`}
+        onInput={(event) => changeSettings({ shake: Number(event.currentTarget.value) })}
+      />
+    </div>
   )
 }
 
 function DisplayTab() {
-  const { theme, turnSeconds, noRepeat, perks, answerSeconds } = appState.value.settings
+  const {
+    theme, turnSeconds, noRepeat, perks, answerSeconds, sound, voice, textSize, overscan, reduceFlash, reduceMotion,
+  } = appState.value.settings
+  useLayoutEffect(lookForVoice, [])
   return (
     <>
+      <h3>Màn hình</h3>
       <fieldset class="group">
         <legend>Giao diện</legend>
         <Options
@@ -277,6 +324,49 @@ function DisplayTab() {
           Mở toàn màn hình (phím&nbsp;F)
         </Switch>
       )}
+      <fieldset class="group">
+        <legend>Cỡ chữ</legend>
+        <Options
+          options={TEXT_SIZE_OPTIONS}
+          value={textSize}
+          onSelect={(chosen) => changeSettings({ textSize: chosen })}
+        />
+        {/* The style sheet decides whether it applies. */}
+        <p class="note size-limit">Màn hình này nhỏ, nên chữ chỉ lớn đến 125%.</p>
+      </fieldset>
+      <Switch on={overscan} onToggle={() => changeSettings({ overscan: !overscan })}>
+        Chừa lề cho TV cắt mất mép hình
+      </Switch>
+      <h3>Âm thanh và hiệu ứng</h3>
+      <Switch on={sound} onToggle={() => changeSettings({ sound: !sound })}>
+        Âm thanh
+      </Switch>
+      <Switch
+        on={voice}
+        onToggle={() => changeSettings({ voice: !voice })}
+        note={
+          !hasVoice.value &&
+          'Máy này chưa có giọng đọc tiếng Việt cài sẵn, nên lượt chơi vẫn chạy nhưng không có giọng đọc. Giọng đọc qua mạng không được dùng, vì họ tên học sinh sẽ bị gửi ra ngoài.'
+        }
+      >
+        Giọng đọc tên học sinh
+      </Switch>
+      <ShakeSlider />
+      <Switch on={reduceFlash} onToggle={() => changeSettings({ reduceFlash: !reduceFlash })}>
+        Giảm chớp sáng
+      </Switch>
+      <Switch
+        on={reduceMotion}
+        onToggle={() => changeSettings({ reduceMotion: !reduceMotion })}
+        note={
+          systemMotion.matches
+            ? 'Hệ điều hành của máy này đang yêu cầu giảm chuyển động, nên ứng dụng đã giảm, dù mục này tắt hay bật.'
+            : reduceMotion && 'Trò chơi chỉ hiện vài hình đứng yên, không rung và không chớp sáng.'
+        }
+      >
+        Giảm chuyển động
+      </Switch>
+      <h3>Luật chơi</h3>
       <fieldset class="group">
         <legend>Số học sinh mỗi lượt</legend>
         <TurnSizeOptions />
