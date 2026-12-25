@@ -268,19 +268,23 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
 for (const [turnSize, width, height] of [
   [1, 1280, 720], [2, 1280, 720], [3, 1280, 720], [2, 1366, 650], [2, 1536, 730], [3, 1536, 730],
 ] as const) {
-  test(`at ${width} x ${height} everything is visible without scrolling (${turnSize})`, async ({ page }) => {
+  test(`at ${width} x ${height} the controls stay in view, and with a usual font everything is (${turnSize})`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     const names35 = Array(turnSize).fill('Trần Lê Nguyễn Phương Quỳnh Anh Thư')
     await openResult(page, { 'Lớp 6A': names35 }, { settings: { turnSize } })
     const { root, names, cards } = result(page)
-    const rest = () => root.evaluate((element) => element.scrollHeight - element.clientHeight)
-    expect(await rest()).toBe(0)
+    const check = async () => {
+      for (const control of await root.locator('.buttons button').all()) await expect(control).toBeInViewport({ ratio: 0.99 })
+      // The widest system font known, DejaVu Sans on Linux, needs up to 89 px more.
+      expect(await root.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThan(height / 7)
+    }
+    await check()
     await cards.first().click()
     await expect(cards.first()).toContainText('Đã chọn')
     // The cards are random; the longest text on each is the hardest case.
     const longest = PERKS.map(({ text }) => text).sort((a, b) => b.length - a.length)[0]!
     await cards.locator('> span:last-child').evaluateAll((texts, longest) => texts.forEach((text) => (text.textContent = longest)), longest)
-    expect(await rest()).toBe(0)
+    await check()
     expect(await names.first().evaluate((name) => parseFloat(getComputedStyle(name).fontSize))).toBeGreaterThanOrEqual(48)
   })
 }

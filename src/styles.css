@@ -664,6 +664,18 @@ textarea.field {
   justify-content: center;
 }
 
+/* System fonts differ in width, so a result can be higher than the screen. Where there is room for
+   it, the controls then stay in view at the lower edge. */
+@media (min-width: 48rem) and (min-height: 30rem) {
+  .dialog.result .buttons {
+    position: sticky;
+    bottom: calc(-1 * clamp(0.75rem, 2vw, 2rem)); /* the padding of the dialog */
+    margin-bottom: calc(-1 * clamp(0.75rem, 2vw, 2rem));
+    padding: 0.5rem 0 clamp(0.75rem, 2vw, 2rem);
+    background: var(--surface);
+  }
+}
+
 /* Settings drawer */
 
 .backdrop {

@@ -144,7 +144,12 @@ Source: DEC-011, GAP-03
 #### Scenario: Projector
 - **GIVEN** one, two or three picked students with names of 35 letters, cards, and a viewport of 1280 x 720 px or a wider one such as 1536 x 730 px
 - **WHEN** the result opens, and when a card has been chosen
-- **THEN** heading, names, cards and controls are all visible without scrolling
+- **THEN** with the system font of Windows or macOS heading, names, cards and controls are all visible without scrolling
+
+#### Scenario: Wide system font
+- **GIVEN** the same result on a device whose system font is wider
+- **WHEN** the result is higher than the screen
+- **THEN** the controls stay in view while the rest scrolls
 
 #### Scenario: Small screens after a choice
 - **GIVEN** the same result

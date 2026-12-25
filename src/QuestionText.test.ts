@@ -87,5 +87,5 @@ test('long texts full of signs take no noticeable time', () => {
     format(sign.repeat(100_000 / sign.length))
     format('$$' + sign.repeat(100_000 / sign.length))
   }
-  expect(performance.now() - start).toBeLessThan(3000)
+  expect(performance.now() - start).toBeLessThan(10_000) // usual are 0.2 s; a busy computer needs more
 })

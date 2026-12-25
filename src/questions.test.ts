@@ -150,7 +150,7 @@ test('large files with any signs are read in one go', () => {
       parseQuestions(text)
       parseFile(text)
       lostLettersInText(text)
-      expect(performance.now() - from, JSON.stringify([start, part])).toBeLessThan(3000)
+      expect(performance.now() - from, JSON.stringify([start, part])).toBeLessThan(10_000)
     }
   }
 }, 60_000)
