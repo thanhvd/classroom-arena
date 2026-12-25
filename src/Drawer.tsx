@@ -1,14 +1,16 @@
 import { signal } from '@preact/signals'
 import type { ComponentChildren } from 'preact'
-import { useId, useLayoutEffect, useRef } from 'preact/hooks'
+import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { ClassTab } from './ClassTab'
-import { dialogOpen } from './Dialog'
+import { Dialog, dialogOpen } from './Dialog'
 import { useDropRestOfDoubleClick } from './doubleClick'
+import { download } from './download'
 import { fullscreenSupported, isFullscreen, toggleFullscreen } from './fullscreen'
 import { CloseIcon } from './icons'
+import { showMessage } from './messages'
 import { QuestionTab } from './QuestionTab'
-import { appState, changeSettings, TURN_SECONDS, TURN_SIZES, type Theme } from './state'
-import { latestCopy } from './storage'
+import { ANSWER_SECONDS, appState, changeSettings, TURN_SECONDS, TURN_SIZES, type Theme } from './state'
+import { unreadableCopies } from './storage'
 
 /** Index in TABS; remembered until the page is closed. */
 const openTab = signal(0)
@@ -41,12 +43,18 @@ const TABS = [
   ['Hiển thị & luật', DisplayTab],
 ] as const
 
-const COPY_TIME = new Intl.DateTimeFormat('vi', { dateStyle: 'short', timeStyle: 'short' })
+/** Down to the millisecond, which no two copies share. */
+const EXACT = {
+  year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3,
+} as const
+const COPY_TIME = new Intl.DateTimeFormat('vi', EXACT)
+/** Swedish writes 2026-12-25 14:30:05,000, which sorts well in a folder. */
+const FILE_TIME = new Intl.DateTimeFormat('sv', EXACT)
 
 export function Drawer() {
   const closeButton = useRef<HTMLButtonElement>(null)
   const guard = useDropRestOfDoubleClick()
-  const copy = latestCopy()
   const Content = TABS[openTab.value]![1]
 
   useLayoutEffect(() => {
@@ -80,15 +88,90 @@ export function Drawer() {
         </header>
         <Tabs />
         <div class="drawer-body" role="tabpanel" id="tab-panel" aria-labelledby={`tab-${openTab}`}>
-          {copy && (
-            <p class="note">
-              Trên máy này có bản sao của dữ liệu cũ mà ứng dụng không đọc được, tạo lúc{' '}
-              {COPY_TIME.format(copy)}. Bản sao sẽ mất nếu xóa dữ liệu của trình duyệt.
-            </p>
-          )}
+          <Copies onLastGone={() => closeButton.current!.focus()} />
           <Content />
         </div>
       </div>
+    </div>
+  )
+}
+
+/** Copies of unreadable data. They can hold names of students, so the teacher can remove them. */
+function Copies({ onLastGone }: { onLastGone: () => void }) {
+  const [copies, setCopies] = useState(unreadableCopies)
+  const [deleting, setDeleting] = useState<(typeof copies)[number] | null>(null)
+  const title = useRef<HTMLParagraphElement>(null)
+  if (copies.length === 0) return null
+
+  const save = ({ key, time }: (typeof copies)[number]) => {
+    const text = localStorage.getItem(key)
+    if (text === null) {
+      showMessage('Bản sao này đã bị xóa ở một cửa sổ khác.')
+      return setCopies(unreadableCopies())
+    }
+    const name = `DuLieuCu_${FILE_TIME.format(time).replace(' ', '_').replace(/[:,]/g, '-')}.txt`
+    download(name, text)
+    showMessage(`Đã tải bản sao xuống thành tệp “${name}”.`)
+  }
+
+  return (
+    <div class="note stack">
+      <p tabIndex={-1} ref={title}>
+        Trên máy này có bản sao của dữ liệu cũ mà ứng dụng không đọc được. Bản sao có thể chứa họ tên
+        học sinh, và sẽ mất nếu xóa dữ liệu của trình duyệt.
+      </p>
+      <ul class="copies">
+        {copies.map((copy) => {
+          const time = COPY_TIME.format(copy.time)
+          return (
+            <li key={copy.key}>
+              <span>Tạo lúc {time}</span>
+              <div class="buttons">
+                <button
+                  type="button"
+                  class="button"
+                  aria-label={`Tải xuống bản sao tạo lúc ${time}`}
+                  onClick={() => save(copy)}
+                >
+                  Tải xuống
+                </button>
+                <button
+                  type="button"
+                  class="button"
+                  aria-label={`Xóa bản sao tạo lúc ${time}`}
+                  onClick={() => setDeleting(copy)}
+                >
+                  Xóa
+                </button>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      {deleting && (
+        <Dialog
+          title={`Xóa bản sao tạo lúc ${COPY_TIME.format(deleting.time)}?`}
+          action="Xóa bản sao"
+          onAction={() => {
+            localStorage.removeItem(deleting.key)
+            showMessage('Đã xóa bản sao.')
+          }}
+          onClose={() => {
+            setDeleting(null)
+            const left = unreadableCopies()
+            if (left.length === copies.length) return
+            setCopies(left)
+            // The button that had the focus is gone.
+            if (left.length > 0) title.current!.focus()
+            else onLastGone()
+          }}
+        >
+          <p>
+            Tên lớp, họ tên, điểm và câu hỏi trong bản sao này sẽ mất, không lấy lại được. Nếu còn cần,
+            hãy tải xuống trước.
+          </p>
+        </Dialog>
+      )}
     </div>
   )
 }
@@ -160,6 +243,7 @@ export function TurnSizeOptions() {
 }
 
 const TURN_LENGTH_OPTIONS = TURN_SECONDS.map((seconds) => [seconds, `${seconds} giây`] as const)
+const ANSWER_TIME_OPTIONS = ANSWER_SECONDS.map((seconds) => [seconds, `${seconds} giây`] as const)
 
 interface SwitchProps {
   on: boolean
@@ -177,7 +261,7 @@ function Switch({ on, onToggle, children }: SwitchProps) {
 }
 
 function DisplayTab() {
-  const { theme, turnSeconds, noRepeat, perks } = appState.value.settings
+  const { theme, turnSeconds, noRepeat, perks, answerSeconds } = appState.value.settings
   return (
     <>
       <fieldset class="group">
@@ -211,7 +295,17 @@ function DisplayTab() {
       <Switch on={perks} onToggle={() => changeSettings({ perks: !perks })}>
         Chọn thẻ may mắn sau mỗi lượt
       </Switch>
-      <p class="soft">Số học sinh, độ dài lượt, cách gọi và thẻ may mắn áp dụng cho mọi lớp.</p>
+      <fieldset class="group">
+        <legend>Thời gian trả lời câu hỏi</legend>
+        <Options
+          options={ANSWER_TIME_OPTIONS}
+          value={answerSeconds}
+          onSelect={(chosen) => changeSettings({ answerSeconds: chosen })}
+        />
+      </fieldset>
+      <p class="soft">
+        Số học sinh, độ dài lượt, cách gọi, thẻ may mắn và thời gian trả lời áp dụng cho mọi lớp.
+      </p>
     </>
   )
 }

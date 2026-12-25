@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { COPY_PREFIX, STORAGE_KEY } from '../src/storage'
 import { defaultState } from '../src/state'
 import {
-  classTab, copies, dialog, drawer, fillStorage, lobby, lobbyClass, message, openClasses, openDisplaySettings,
-  openWithSaved, saved, saveUnnoticed, withClasses,
+  classTab, copies, dialog, downloaded, drawer, fillStorage, lobby, lobbyClass, message, openClasses, openDisplaySettings,
+  openWithSaved, saved, saveUnnoticed, withClasses, withStoppedTime,
 } from './helpers'
 
 const DAMAGED = '{"version":1,"settings":'
@@ -116,7 +116,7 @@ test('the drawer tells about a copy after its message is gone, also after a relo
     await lobby(page).settings.click()
     for (const tab of [drawer(page).displayTab, drawer(page).classTab]) {
       await tab.click()
-      await expect(drawer(page).root.getByText('bản sao của dữ liệu cũ')).toContainText(/14:3\d.*25\/12/)
+      await expect(drawer(page).root.locator('.note', { hasText: 'bản sao của dữ liệu cũ' })).toContainText(/14:3\d.*25\/12/)
     }
   }
 })
@@ -126,6 +126,93 @@ test('without a copy the drawer says nothing about copies', async ({ page }) => 
   await lobby(page).settings.click()
   await expect(classTab(page).names).toBeVisible()
   await expect(drawer(page).root).not.toContainText('bản sao')
+})
+
+test.describe('copies of unreadable data', () => {
+  const OLD = '{"version":1,"classes":[{"name":"Lớp 6A","students":["Lê An"'
+  const at = (minute: number) => new Date(2026, 11, 25, 14, minute, 5).getTime()
+  /** Opens the settings with a copy from 14:10 and one from 14:30. */
+  const openWithCopies = async (page: Page, minutes = [10, 30]) => {
+    await withStoppedTime(page, () => openWithSaved(page, JSON.stringify(defaultState)))
+    for (const minute of minutes) {
+      await page.evaluate(([key, text]) => localStorage.setItem(key!, text!), [COPY_PREFIX + at(minute), `${OLD}${minute}`])
+    }
+    await lobby(page).settings.click()
+  }
+  const items = (page: Page) => drawer(page).root.locator('.copies li')
+  const button = (page: Page, name: RegExp) => drawer(page).root.getByRole('button', { name })
+
+  test('all are listed, the newest first, and each downloads unchanged', async ({ page }) => {
+    const requests: string[] = []
+    await openWithCopies(page)
+    page.on('request', (request) => requests.push(request.url()))
+    await expect(items(page)).toHaveText([/14:30/, /14:10/])
+    const download = page.waitForEvent('download')
+    await button(page, /^Tải xuống bản sao tạo lúc 14:10/).click()
+    const file = await download
+    expect(file.suggestedFilename()).toBe('DuLieuCu_2026-12-25_14-10-05-000.txt')
+    expect(new TextDecoder().decode(await downloaded(file))).toBe(`${OLD}10`)
+    await expect(message(page)).toContainText('DuLieuCu_2026-12-25_14-10-05-000.txt')
+    expect((await copies(page)).sort()).toEqual([`${OLD}10`, `${OLD}30`])
+    expect(requests.filter((url) => !url.startsWith('blob:'))).toEqual([])
+  })
+
+  test('one is deleted after a question, the other and the current data stay', async ({ page }) => {
+    await openWithCopies(page)
+    const before = await saved(page)
+    await button(page, /^Xóa bản sao tạo lúc 14:10/).click()
+    await expect(dialog(page).root).toContainText('không lấy lại được')
+    await dialog(page).cancel.click()
+    await expect(items(page)).toHaveCount(2)
+    expect(await copies(page)).toHaveLength(2)
+    await button(page, /^Xóa bản sao tạo lúc 14:10/).click()
+    await dialog(page).confirm.click()
+    await expect(items(page)).toHaveText([/14:30/])
+    await expect(message(page)).toHaveText('Đã xóa bản sao.')
+    expect(await copies(page)).toEqual([`${OLD}30`])
+    expect(await saved(page)).toEqual(before)
+    await expect(drawer(page).root.locator(':focus')).toHaveCount(1)
+  })
+
+  test('after the last one the drawer says nothing about copies and keeps the focus', async ({ page }) => {
+    await openWithCopies(page, [30])
+    await button(page, /^Xóa bản sao/).click()
+    await dialog(page).confirm.click()
+    await expect(items(page)).toHaveCount(0)
+    await expect(drawer(page).root).not.toContainText('bản sao')
+    await expect(drawer(page).close).toBeFocused()
+    expect(await copies(page)).toEqual([])
+  })
+
+  test('copies of one second can be told apart, also in the question, and a strange key does no harm', async ({ page }) => {
+    await openWithCopies(page, [10])
+    await drawer(page).close.click()
+    await page.evaluate(
+      ([prefix, next]) => {
+        localStorage.setItem(`${prefix}${next}`, 'second')
+        localStorage.setItem(`${prefix}abc`, 'strange')
+      },
+      [COPY_PREFIX, at(10) + 1] as const,
+    )
+    await lobby(page).settings.click()
+    await expect(items(page)).toHaveText([/14:10:05,001/, /14:10:05,000/])
+    const download = page.waitForEvent('download')
+    await button(page, /^Tải xuống bản sao tạo lúc 14:10:05,001/).click()
+    expect((await download).suggestedFilename()).toBe('DuLieuCu_2026-12-25_14-10-05-001.txt')
+    await button(page, /^Xóa bản sao tạo lúc 14:10:05,001/).click()
+    await expect(dialog(page).root).toContainText('14:10:05,001')
+    await dialog(page).confirm.click()
+    await expect(items(page)).toHaveText([/14:10:05,000/])
+    expect((await copies(page)).sort()).toEqual(['strange', `${OLD}10`])
+  })
+
+  test('one that another window has deleted is not downloaded', async ({ page }) => {
+    await openWithCopies(page)
+    await page.evaluate((key) => localStorage.removeItem(key), COPY_PREFIX + at(10))
+    await button(page, /^Tải xuống bản sao tạo lúc 14:10/).click()
+    await expect(message(page)).toHaveText('Bản sao này đã bị xóa ở một cửa sổ khác.')
+    await expect(items(page)).toHaveCount(1)
+  })
 })
 
 test('windows follow each other, and a later change keeps both', async ({ page, context }) => {
@@ -148,6 +235,24 @@ test('windows follow each other, and a later change keeps both', async ({ page, 
 
 // Node's own; its types are not installed.
 declare const Buffer: any
+
+test('when another window empties the storage, the data stay here and the next change saves them', async ({ page, context }) => {
+  await openClasses(page, { 'Lớp 6A': [{ name: 'Lê An', calledCount: 2 }], 'Lớp 7B': [] })
+  const before = await saved(page)
+  await classTab(page).names.fill('Lê An\nVũ Chi')
+  const other = await context.newPage()
+  await other.goto('/')
+  await other.evaluate(() => localStorage.clear())
+  await expect(classTab(page).students).toHaveText(['1. Lê An'])
+  await expect(classTab(page).names).toHaveValue('Lê An\nVũ Chi')
+  await expect(drawer(page).root).toContainText('thay đổi chưa lưu')
+  await classTab(page).students.first().click()
+  before.classes[0].students[0].absent = true
+  expect(await saved(page)).toEqual(before)
+  await classTab(page).save.click()
+  await expect(message(page)).toContainText('Đã lưu 2 học sinh')
+  await expect(drawer(page).root).not.toContainText('thay đổi chưa lưu')
+})
 
 test('a window that is out of date does not overwrite, and says so', async ({ page }) => {
   await openClasses(page, { 'Lớp 6A': ['Lê An'] })

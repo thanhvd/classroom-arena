@@ -4,12 +4,18 @@ import type { Game, Player, Scene } from './games'
 import { addMessage, clearMessage, showMessage } from './messages'
 import { listNames } from './roster'
 import { dealPerks, type Perk } from './perks'
+import { drawFrom } from './questions'
 import { designatedIds, drawStudents, eligibleStudents, endDesignation } from './selection'
-import { activeClass, appState, markCalled, type SchoolClass, type Settings } from './state'
-import { followOthers } from './storage'
+import {
+  activeClass, appState, giveGrade, markCalled, newId, type AppState, type Question, type SchoolClass, type Settings,
+  type Student,
+} from './state'
+import { followOthers, stored } from './storage'
 
 /** Class and settings are those of the start; changes since then count from the next turn. */
 export interface Turn {
+  /** Under this id the points of the turn are stored. */
+  id: string
   schoolClass: SchoolClass
   settings: Settings
   /** Ids of the designated students this turn uses up when it ends. */
@@ -19,8 +25,12 @@ export interface Turn {
   scene: Scene
   /** Three face-down cards; none when they are turned off. */
   cards: Perk[]
-  /** The chosen card. It is stored only when the turn is recorded. */
+  /** The chosen card. It is stored with points or when the turn is recorded. */
   perk: Perk | null
+  /** The question on screen. Another window can delete it from the bank meanwhile. */
+  question: Question | null
+  /** The points chosen last. `gradeFate` tells what became of them. */
+  grade: number | null
   /** False while the game runs, true while the result is open. */
   done: boolean
 }
@@ -72,7 +82,8 @@ export function startTurn(swiped = false): boolean {
   turnTime.value = 0
   const cards = settings.perks ? dealPerks() : []
   turn.value = {
-    schoolClass, settings, designated, players, winners, scene, cards, perk: null, done: false,
+    id: newId(), schoolClass, settings, designated, players, winners, scene, cards,
+    perk: null, question: null, grade: null, done: false,
   }
   return true
 }
@@ -80,12 +91,103 @@ export function startTurn(swiped = false): boolean {
 /** Turns the cards of the open result over. The first choice is final. */
 export function choosePerk(perk: Perk) {
   const current = turn.peek()
-  if (current && !current.perk) turn.value = { ...current, perk }
+  if (!current || current.perk) return
+  const fate = gradeFate.peek()
+  turn.value = { ...current, perk }
+  // The card belongs to the points, which stay even if the turn is not recorded.
+  if (fate && fate.saved.length + fate.unsaved.length > 0) gradeTurn(current.grade!)
 }
 
-/** Ends a turn, or its result, without recording anything. */
+/** Shows a question, or another one. Returns false when the bank has none to offer. */
+export function drawQuestion(): boolean {
+  const current = turn.peek()
+  if (!current) return true
+  const question = drawFrom(appState.peek().questions, current.question)
+  if (question) turn.value = { ...current, question }
+  return question !== null
+}
+
+/** Gives the picked students these points for the open result, in place of an earlier grade. */
+export function gradeTurn(points: number) {
+  const current = turn.peek()
+  if (!current) return
+  const { id, schoolClass, winners, perk } = current
+  turn.value = { ...current, grade: points }
+  followOthers() // points must not be refused because of a change they have nothing to do with
+  giveGrade(schoolClass.id, winners.map((one) => one.id), id, points, perk?.title)
+}
+
+/**
+ * What became of the points, by picked student; null before the first grade. Read from the data and
+ * not from the click, because saving can fail and another window can change everything later.
+ */
+export const gradeFate = computed(() => {
+  const current = turn.value
+  if (!current || current.grade === null) return null
+  const { id, schoolClass, winners, grade, perk } = current
+  const studentsIn = (state: AppState) => state.classes.find((one) => one.id === schoolClass.id)?.students
+  const students = studentsIn(appState.value)
+  const inStorage = studentsIn(stored.value)
+  const find = (list: Student[] | undefined, winner: Player) => list?.find((one) => one.id === winner.id)
+  const has = (list: Student[] | undefined, winner: Player) => find(list, winner)?.grades[id] === grade
+  const graded = winners.map((one) => find(inStorage, one)).filter((one) => one?.grades[id] !== undefined)
+  const fate = {
+    classGone: !students,
+    /** The card can be refused after the points were saved, and the other way round. */
+    cardSaved: graded.some((one) => one!.lastPerk === perk?.title),
+    /** An earlier grade of this turn that is still in the storage. */
+    older: graded.map((one) => one!.grades[id]!).find((points) => points !== grade),
+    /** In the storage. */
+    saved: [] as Player[],
+    /** In effect until the page is closed. */
+    unsaved: [] as Player[],
+    /** Replaced by data of another window before they could be saved. */
+    lost: [] as Player[],
+    /** No longer in the class. */
+    gone: [] as Player[],
+  }
+  for (const winner of winners) {
+    if (!students?.some((one) => one.id === winner.id)) fate.gone.push(winner)
+    else if (!has(students, winner)) fate.lost.push(winner)
+    else (has(inStorage, winner) ? fate.saved : fate.unsaved).push(winner)
+  }
+  return fate
+})
+
+/** Says it for the open result and after closing it. Empty before the first grade. */
+export function gradeText() {
+  const fate = gradeFate.value
+  if (!fate) return ''
+  const { grade, schoolClass } = turn.value!
+  if (fate.classGone) return `Không có điểm nào được giữ, vì lớp “${schoolClass.name}” đã bị xóa.`
+  const { winners } = turn.value!
+  const { saved, unsaved, lost, gone, older } = fate
+  const listedShort = (players: Player[]) => listed(players, winners, 'shortName')
+  const texts = [
+    saved.length > 0 &&
+      (grade! > 0
+        ? `Đã lưu ${grade} điểm cho ${listedShort(saved)}.`
+        : `Đã lưu mức “Cần cố gắng” cho ${listedShort(saved)}, không cộng điểm.`),
+    unsaved.length > 0 &&
+      `Không lưu được điểm vừa cho ${listedShort(unsaved)}. Điểm này chỉ có hiệu lực đến khi đóng hoặc tải lại trang.`,
+    lost.length > 0 && `Điểm vừa cho ${listedShort(lost)} đã mất, vì một cửa sổ khác vừa lưu dữ liệu mới.`,
+    older !== undefined &&
+      `Trên máy vẫn còn mức ${older > 0 ? `${older} điểm` : '“Cần cố gắng”'} đã lưu trước đó.`,
+    gone.length > 0 && `Không có điểm cho ${listedShort(gone)}, vì không còn trong danh sách lớp.`,
+  ]
+  return texts.filter(Boolean).join(' ')
+}
+
+/** Ends a turn, or its result, without recording it. */
 export function dropTurn() {
   turn.value = null
+}
+
+/** For the teacher who closes the result. Points stay (DEC-004), which has to be said. */
+export function closeResult() {
+  const text = gradeText()
+  dropTurn()
+  if (text) showMessage(`Lượt không được ghi nhận. ${text}`)
 }
 
 export function leaveStage() {
@@ -99,9 +201,10 @@ export function leaveStage() {
  */
 export function recordTurn(): boolean {
   const { schoolClass, settings, winners, perk } = turn.peek()!
-  dropTurn()
   clearMessage()
   followOthers() // may show that data was lost
+  const lost = gradeFate.peek()?.lost.length ? gradeText() : ''
+  dropTurn()
   const current = appState.peek().classes.find(({ id }) => id === schoolClass.id)
   if (!current) {
     addMessage(`Lượt vừa rồi không được ghi nhận, vì lớp “${schoolClass.name}” đã bị xóa.`)
@@ -113,7 +216,7 @@ export function recordTurn(): boolean {
   const gone = winners.filter((one) => !inClass(one))
   if (recorded.length > 0) {
     const card = perk ? `, với thẻ “${perk.title}”` : ''
-    addMessage(`Đã ghi nhận lượt của ${listed(recorded)}${card}.`)
+    addMessage(`Đã ghi nhận lượt của ${listed(recorded, winners)}${card}.`)
     // When this cannot be saved, a message about that replaces the one above.
     markCalled(
       schoolClass.id,
@@ -123,13 +226,18 @@ export function recordTurn(): boolean {
     )
   }
   if (gone.length > 0) {
-    addMessage(`Không ghi nhận cho ${listed(gone)}, vì không còn trong danh sách lớp.`)
+    addMessage(`Không ghi nhận cho ${listed(gone, winners)}, vì không còn trong danh sách lớp.`)
   }
+  if (lost) addMessage(lost)
   return true
 }
 
 const LIST = new Intl.ListFormat('vi')
-const listed = (players: Player[]) => LIST.format(players.map(({ name }) => name))
+/** Some of the picked students. Two with one name get their roll numbers, as in the result. */
+function listed(players: Player[], winners: Player[], field: 'name' | 'shortName' = 'name') {
+  const isDouble = (one: Player) => winners.some((other) => other !== one && other.name === one.name)
+  return LIST.format(players.map((one) => (isDouble(one) ? `${one[field]} (số ${one.number})` : one[field])))
+}
 
 /** The longest step between two pictures. Hidden pages get none, so the turn waits there. */
 const MAX_STEP_MS = 250

@@ -1,11 +1,46 @@
-import { beforeEach, describe, expect, test } from 'vitest'
-import { lostLettersInText, newQuestion, ownQuestions, parseQuestions } from './questions'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { drawFrom, lostLettersInText, newQuestion, ownQuestions, parseQuestions } from './questions'
 import { parseFile } from './roster'
 import { addQuestions, appState, defaultState, deleteQuestion, loadSampleQuestions, parseState } from './state'
 
 const mine = { id: 'q1', subject: 'Toán', text: 'Tính $1+1$.', answer: '' }
 const other = { id: 'q2', subject: 'Sử', text: 'Nêu ý nghĩa.', answer: 'Ý' }
 const data = (questions: unknown) => JSON.stringify({ ...defaultState, questions })
+
+describe('the draw', () => {
+  const four = ['a', 'b', 'c', 'd'].map((text) => ({ id: text, subject: 'Toán', text, answer: '' }))
+
+  test.each([
+    ['a first question', null, ['a', 'b', 'c', 'd']],
+    ['another question', four[1]!, ['a', 'c', 'd']],
+  ])('%s: with every possible random number each comes equally often', (_, shown, expected) => {
+    // The shuffle of n asks for a number below n, then below n - 1, and so on.
+    let rest = 0
+    let below = 0
+    const random = vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
+      ;(array as Uint32Array)[0] = rest % below
+      rest = Math.floor(rest / below--)
+      return array
+    })
+    const counts: Record<string, number> = {}
+    for (let i = 0; i < 24; i++) {
+      rest = i
+      below = expected.length
+      const { text } = drawFrom(four, shown)!
+      counts[text] = (counts[text] ?? 0) + 1
+    }
+    random.mockRestore()
+    expect(counts).toEqual(Object.fromEntries(expected.map((text) => [text, 24 / expected.length])))
+  })
+
+  test('a question that is in the bank twice is not another question', () => {
+    const twice = [four[0]!, { ...four[0]!, id: 'copy' }, four[1]!]
+    for (let i = 0; i < 20; i++) expect(drawFrom(twice, four[0]!)).toBe(four[1])
+    expect(drawFrom(twice.slice(0, 2), four[0]!)).toBeNull()
+  })
+
+  test('an empty bank has none', () => expect(drawFrom([], null)).toBeNull())
+})
 
 describe('stored questions', () => {
   test('are read with fields that are not known', () => {

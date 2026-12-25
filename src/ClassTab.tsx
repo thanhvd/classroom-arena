@@ -1,6 +1,7 @@
 import { effect, signal } from '@preact/signals'
 import { useRef, useState } from 'preact/hooks'
 import { Dialog } from './Dialog'
+import { download } from './download'
 import { RestoreIcon } from './icons'
 import { showMessage } from './messages'
 import {
@@ -15,6 +16,7 @@ import {
   type Reading,
 } from './roster'
 import { SAMPLE_NAMES } from './sample'
+import { scoreFile } from './scores'
 import {
   calledStudents,
   clearDesignation,
@@ -37,7 +39,7 @@ import {
   setAbsent,
   type SchoolClass,
 } from './state'
-import { stored } from './storage'
+import { followOthers, stored } from './storage'
 
 export function ClassTab() {
   const current = activeClass()
@@ -49,6 +51,7 @@ export function ClassTab() {
       {/* The keys close an open designation and an open question when the class changes. */}
       <DesignationGroup key={`designation-${current.id}`} current={current} />
       <CalledGroup key={`called-${current.id}`} current={current} />
+      <ScoreGroup current={current} />
     </>
   )
 }
@@ -145,7 +148,7 @@ function ClassGroup({ current }: { current: SchoolClass }) {
           onClose={onClose}
         >
           <p>
-            Lớp có {students.length} học sinh. Tên, điểm danh và lịch sử của các em sẽ mất và
+            Lớp có {students.length} học sinh. Tên, điểm, điểm danh và lịch sử của các em sẽ mất và
             không lấy lại được.
           </p>
         </Dialog>
@@ -347,7 +350,7 @@ function RosterGroup({ current }: { current: SchoolClass }) {
             <>
               <p>
                 {removed.length} học sinh không có trong danh sách mới. Các em sẽ bị xóa khỏi lớp cùng
-                với lịch sử, và không lấy lại được:
+                với điểm và lịch sử, và không lấy lại được:
               </p>
               <ShortList
                 items={removed.map(({ number, student }) => `${number}. ${student.name}`)}
@@ -541,6 +544,43 @@ function CalledGroup({ current }: { current: SchoolClass }) {
           </p>
         </Dialog>
       )}
+    </section>
+  )
+}
+
+function ScoreGroup({ current }: { current: SchoolClass }) {
+  const write = () => {
+    followOthers() // points another window has just given belong in the file
+    const now = appState.peek().classes.find(({ id }) => id === current.id)
+    if (!now) return // the message about the deleted class is on screen
+    if (now.students.length === 0) {
+      return showMessage('Lớp này chưa có học sinh, nên chưa có bảng điểm.')
+    }
+    const { name, text } = scoreFile(now)
+    download(name, text)
+    showMessage(`Đã xuất bảng điểm của ${now.students.length} học sinh ra tệp “${name}”.`)
+  }
+  return (
+    <section class="group stack" aria-labelledby="scores-title">
+      <h3 id="scores-title">Bảng điểm</h3>
+      <p class="soft">
+        Tệp CSV cho Excel, gồm số lần lên bảng, tổng điểm và thẻ gần nhất của từng em. Nếu Excel dồn
+        mọi thứ vào một cột, hãy tách cột theo dấu chấm phẩy (Data, Text to Columns).
+      </p>
+      <p class="soft">
+        Tệp có họ tên học sinh và chỉ được lưu trên máy này. Hãy xóa tệp nếu nhiều người dùng chung máy.
+      </p>
+      <div class="buttons">
+        <button
+          type="button"
+          class="button"
+          onClick={(event) => {
+            if (event.detail < 2) write() // a double click must not give two files
+          }}
+        >
+          Xuất bảng điểm
+        </button>
+      </div>
     </section>
   )
 }

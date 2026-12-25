@@ -6,6 +6,7 @@ const THEMES = ['light', 'dark'] as const
 export type Theme = (typeof THEMES)[number]
 export const TURN_SIZES = [1, 2, 3] as const
 export const TURN_SECONDS = [8, 15, 20] as const
+export const ANSWER_SECONDS = [30, 60, 90] as const
 
 /** These apply to all classes. */
 export interface Settings {
@@ -17,10 +18,12 @@ export interface Settings {
   noRepeat: boolean
   /** Whether the result offers cards. */
   perks: boolean
+  /** Length of the clock for an answer. */
+  answerSeconds: (typeof ANSWER_SECONDS)[number]
 }
 
 /**
- * A change that adds a field, such as points, must keep the record whole: a student's history
+ * A change that adds a field must keep the record whole: a student's history
  * survives roster and attendance changes because the record is copied, not rebuilt.
  */
 export interface Student {
@@ -31,6 +34,11 @@ export interface Student {
   calledCount: number
   /** Title of the last card that was recorded. Empty when there is none. */
   lastPerk: string
+  /**
+   * Points by turn. Their sum is the total, so a second grade in a turn replaces the first one, and
+   * nothing can be added twice, whatever happens to unsaved data.
+   */
+  grades: Record<string, number>
 }
 
 export interface SchoolClass {
@@ -68,7 +76,7 @@ export interface AppState {
 
 export const defaultState: AppState = {
   version: 1,
-  settings: { theme: 'light', turnSize: 1, turnSeconds: 15, noRepeat: true, perks: true },
+  settings: { theme: 'light', turnSize: 1, turnSeconds: 15, noRepeat: true, perks: true, answerSeconds: 60 },
   classes: [
     {
       id: 'sample',
@@ -84,7 +92,7 @@ export const defaultState: AppState = {
 export const appState = signal(defaultState)
 
 function newStudent(id: string, name: string): Student {
-  return { id, name, absent: false, calledCount: 0, lastPerk: '' }
+  return { id, name, absent: false, calledCount: 0, lastPerk: '', grades: {} }
 }
 
 export function changeSettings(changes: Partial<Settings>) {
@@ -151,6 +159,18 @@ export function markCalled(classId: string, studentIds: string[], noRepeat: bool
         : student,
     ),
   }))
+}
+
+/**
+ * Gives each of these students points for a turn, in place of those the turn has given before.
+ * `perk` as for `markCalled`.
+ */
+export function giveGrade(classId: string, studentIds: string[], turnId: string, points: number, perk = '') {
+  changeStudents(classId, (old) =>
+    studentIds.includes(old.id)
+      ? { ...old, grades: { ...old.grades, [turnId]: points }, lastPerk: perk || old.lastPerk }
+      : old,
+  )
 }
 
 export function restoreCalled(classId: string, studentId: string) {
@@ -225,6 +245,8 @@ export function parseState(text: string): AppState | null {
         TURN_SECONDS.find((seconds) => seconds === settings.turnSeconds) ?? defaults.turnSeconds,
       noRepeat: typeof settings.noRepeat === 'boolean' ? settings.noRepeat : defaults.noRepeat,
       perks: typeof settings.perks === 'boolean' ? settings.perks : defaults.perks,
+      answerSeconds:
+        ANSWER_SECONDS.find((seconds) => seconds === settings.answerSeconds) ?? defaults.answerSeconds,
     },
     classes,
     activeClassId: (classes.find(({ id }) => id === data.activeClassId) ?? classes[0]!).id,
@@ -244,20 +266,28 @@ function parseClasses(data: unknown): SchoolClass[] | null {
       absent: student.absent === true,
       calledCount: isCount(student.calledCount) ? student.calledCount : 0,
       lastPerk: typeof student.lastPerk === 'string' ? student.lastPerk : '',
+      grades: student.grades ?? {},
     })),
   }))
 }
 
-/** Apart from `calledIds`, which data from before the called list does not have. */
+/** Apart from `calledIds` and `grades`, which older data does not have. */
 function isClass(value: unknown): value is SchoolClass {
   if (!hasIdAndName(value)) return false
   const { students, calledIds = [] } = value
   return (
     Array.isArray(students) &&
-    students.every(hasIdAndName) &&
+    students.every(isStudent) &&
     Array.isArray(calledIds) &&
     calledIds.every((id) => typeof id === 'string')
   )
+}
+
+/** A default in place of damaged points would erase them. */
+function isStudent(value: unknown) {
+  if (!hasIdAndName(value)) return false
+  const { grades = {} } = value
+  return isRecord(grades) && Object.values(grades).every(isCount)
 }
 
 function isQuestion(value: unknown): value is Question {

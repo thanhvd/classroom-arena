@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test'
+import type { Download, Locator, Page } from '@playwright/test'
 import { defaultState, type Question, type Settings } from '../src/state'
 import { COPY_PREFIX, STORAGE_KEY } from '../src/storage'
 
@@ -26,6 +26,7 @@ export const drawer = (page: Page) => {
     fullscreen: root.getByRole('switch', { name: 'Mở toàn màn hình' }),
     turnSeconds: (seconds: number) => root.getByRole('radio', { name: `${seconds} giây` }),
     noRepeat: root.getByRole('switch', { name: 'Không gọi lại em đã lên bảng' }),
+    answerSeconds: (seconds: number) => root.getByRole('radio', { name: `${seconds} giây` }),
     perks: root.getByRole('switch', { name: 'Chọn thẻ may mắn sau mỗi lượt' }),
     turnSize: (size: number) => turnSizeIn(root, size),
   }
@@ -57,6 +58,7 @@ export const classTab = (page: Page) => {
     called: root.getByRole('group', { name: 'Học sinh đã lên bảng' }).getByRole('button'),
     calledTitle: root.getByRole('heading', { name: /^Đã lên bảng/ }),
     resetCalled: button('Đặt lại danh sách đã gọi'),
+    scores: button('Xuất bảng điểm'),
   }
 }
 
@@ -79,11 +81,13 @@ export const questionTab = (page: Page) => {
   }
 }
 
+const fullQuestions = (questions: Partial<Question>[]) =>
+  questions.map((question, i) => ({ id: `q${i}`, subject: 'Toán', text: 'Tính.', answer: '', ...question }))
+
 /** Opens the question settings, with these questions saved on an earlier visit or on a first run. */
 export async function openQuestions(page: Page, questions?: Partial<Question>[]) {
   if (questions) {
-    const full = questions.map((question, i) => ({ id: `q${i}`, subject: 'Toán', text: 'Tính.', answer: '', ...question }))
-    await openWithSaved(page, JSON.stringify({ ...defaultState, questions: full }))
+    await openWithSaved(page, JSON.stringify({ ...defaultState, questions: fullQuestions(questions) }))
   } else await page.goto('/')
   await lobby(page).settings.click()
   await drawer(page).questionTab.click()
@@ -108,6 +112,7 @@ const student = (name: string | object, i: number) => ({
   absent: false,
   calledCount: 0,
   lastPerk: '',
+  grades: {},
   ...(typeof name === 'string' ? { name } : name),
 })
 
@@ -115,12 +120,13 @@ interface More {
   /** For each class the places of the called students, from 0, in calling order. */
   called?: Record<string, number[]>
   settings?: Partial<Settings>
+  questions?: Partial<Question>[]
 }
 
 /** Saved data with these classes; a student is a name or an object with a name and more. */
 export const withClasses = (
   classes: Record<string, (string | object)[]>,
-  { called = {}, settings }: More = {},
+  { called = {}, settings, questions }: More = {},
 ) => {
   const list = Object.entries(classes).map(([name, students]) => ({
     id: name,
@@ -133,6 +139,7 @@ export const withClasses = (
     settings: { ...defaultState.settings, ...settings },
     classes: list,
     activeClassId: list[0]!.id,
+    ...(questions && { questions: fullQuestions(questions) }),
   })
 }
 
@@ -166,23 +173,38 @@ export const result = (page: Page) => {
     root,
     names: root.locator('.winner'),
     cards: root.locator('.perk'),
-    cardStatus: root.getByRole('status'),
+    cardStatus: root.locator('.perk-status[role=status]'),
     record: root.getByRole('button', { name: 'Ghi nhận', exact: true }),
     next: root.getByRole('button', { name: 'Ghi nhận và chơi tiếp' }),
-    close: root.getByRole('button', { name: 'Đóng, không ghi nhận' }),
+    close: root.getByRole('button', { name: /^Đóng, .*không ghi nhận$/ }),
+    draw: root.getByRole('button', { name: 'Bốc câu hỏi' }),
+    other: root.getByRole('button', { name: 'Đổi câu' }),
+    question: root.getByRole('group', { name: 'Câu hỏi' }),
+    answer: root.getByRole('button', { name: /đáp án$/ }),
+    clock: root.getByRole('timer'),
+    clockButton: root.getByRole('button', { name: /^(Bắt đầu đếm|Tạm dừng|Tiếp tục|Đếm lại)$/ }),
+    grade: (points: 10 | 8 | 0) =>
+      root.getByRole('button', { name: { 10: 'Tốt: +10 điểm', 8: 'Đạt: +8 điểm', 0: 'Cần cố gắng' }[points] }),
+    status: root.locator('.result-status[role=status]'),
   }
 }
 
 export const card = (page: Page, title = 'Vòng quay gọi tên') => page.getByRole('button', { name: title })
+
+/** Opens a page with `open`. From then on time stands still and passes only with `page.clock.runFor`. */
+export async function withStoppedTime(page: Page, open: () => Promise<unknown>) {
+  await page.clock.install({ time: new Date(2026, 11, 25, 8) })
+  await open()
+  await page.clock.pauseAt(new Date(2026, 11, 25, 9))
+}
 
 /**
  * Opens the stage of the wheel with saved classes. From then on time stands still and passes only
  * with `page.clock.runFor`, so that a turn takes no longer than its pictures need.
  */
 export async function openStage(page: Page, classes: Record<string, (string | object)[]>, more: More = {}) {
-  await page.clock.install({ time: new Date(2026, 11, 25, 8) })
-  await openWithSaved(page, withClasses(classes, { ...more, settings: { turnSeconds: 8, ...more.settings } }))
-  await page.clock.pauseAt(new Date(2026, 11, 25, 9))
+  const text = withClasses(classes, { ...more, settings: { turnSeconds: 8, ...more.settings } })
+  await withStoppedTime(page, () => openWithSaved(page, text))
   await card(page).click()
 }
 
@@ -256,3 +278,10 @@ export const refuseFullscreen = (page: Page) =>
 
 export const inFullscreen = (page: Page) =>
   page.evaluate(() => document.fullscreenElement === document.documentElement)
+
+/** The bytes of a file the page has handed to the browser. */
+export async function downloaded(file: Download) {
+  const bytes: number[] = []
+  for await (const chunk of await file.createReadStream()) bytes.push(...chunk)
+  return new Uint8Array(bytes)
+}

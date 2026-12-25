@@ -12,8 +12,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 4 | add-game-stage-and-wheel | **done** | 241 unit, 220 browser | **First version usable in class.** Not checked: a real projector, a slow school computer, a certified flash test, real screen reader, Firefox, Safari |
 | 5 | add-question-bank | **done** | 456 unit, 271 browser | 247 of 283 trial school formulas work; the rest show their source or a red command. Not checked: Windows math fonts, files from real Excel, real screen reader, Firefox |
 | 6 | add-perk-cards | **done** | 466 unit, 299 browser | Not checked: real screen reader, Firefox, Safari, a real touch screen or projector |
-| 7 | add-oral-assessment | building | | |
-| 8 | add-presentation-settings | waiting | | |
+| 7 | add-oral-assessment | **done** | 514 unit, 366 browser | All tests also pass on Linux. Not checked: real Excel, real screen reader, Firefox, Safari, a really hidden tab |
+| 8 | add-presentation-settings | building | | |
 | 9 | add-game-marble-race (01) | waiting | | |
 | 10 | add-game-duck-race (10) | waiting | | |
 | 11 | add-game-shrinking-zone (02) | waiting | | |
@@ -42,6 +42,10 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 2026-12-25 | Review 6: S1, S2 and minor points 2 to 5 are fixed. Left: no test for a blinking card animation, and scrolling at 320 px | The reviewer measured no unsafe flashing; the button is reached by scrolling |
 | 2026-12-25 | Grading also stores the chosen perk, as REQ-076 says | Points stay when the dialog is closed (DEC-004), so the card that belongs to them must stay too |
 | 2026-12-25 | A push to `main` now also publishes: the owner added CI and automatic deployment (`deploy/README.md`). This replaces "No deployment" above | Only reviewed changes with all checks passed are pushed, and the CI result is checked after each push |
+| 2026-12-25 | A math font (STIX Two Math, 400 KB) is part of the app and loads only on devices without one | On Linux, and probably on many phones, braces and roots did not grow |
+| 2026-12-25 | Before a push, all tests also run on Linux in Docker | The first two CI runs failed on wider fonts, a missing math font and tests that depended on time |
+| 2026-12-25 | With a wide system font the result may be higher than the screen; its controls then stay in view | Names keep their 48 px. The CI computer has such a font (DejaVu Sans), Windows and macOS do not |
+| 2026-12-25 | Review 7: all findings about points, cards and copies are fixed before the commit, except three small ones | What the app says about stored points must be true |
 
 ## Carried over to later changes
 
@@ -63,6 +67,7 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | add-game-marble-race | Simulate inside `prepare`, skip that when there are no winners, and measure how long it takes | Build report 4 |
 | add-perk-cards, add-oral-assessment | A message is hidden behind an open result, so show feedback inside the result dialog | Build report 4 |
 | add-presentation-settings | Sound and voice can follow the story texts (`beats`) | Build report 4 |
+| add-presentation-settings | Sound of the clock: a beep in each of the last seconds and a final tone (REQ-084). Place: `step` inside `Clock` in `src/QuestionPanel.tsx`; stop the tone in the same cleanup | Review 7 |
 | add-game-card-pack | The scene contract lacks the class size and the family name, which this game needs | Review 4 |
 | add-presentation-settings | Options for shake, flash and text size must reach the scenes | Review 4 |
 | add-oral-assessment | Show questions with `<QuestionText>`, left-aligned; the bank can be empty and an answer can be missing. Fix the question at the draw, because another window can delete it. Check wide formulas on a large screen | Build report 5 |
@@ -103,6 +108,7 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 - Interface text is Vietnamese, in our own wording. Do not copy the original's product name, slogans, artwork or donation link (DEC-002).
 - Student names are personal data of minors: always render as text, never log, never send.
 - Tests: unit tests for logic, browser tests for scenarios. Keep the whole suite passing.
+- CI runs on a slow Linux computer with a wide system font (DejaVu Sans) and publishes only when all tests pass. So a layout keeps a reserve in height and width, tests set the hardest content themselves instead of trusting random content, and only the test moves time (`withStoppedTime`, `page.clock.pauseAt`). No test asserts on the speed of a single step.
 
 **Limits**
 - Agents do not run git commands that change anything (add, commit, push, stash, checkout, reset); only the orchestrator does. No deployment or publishing. No contact with the original site.

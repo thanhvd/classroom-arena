@@ -7,7 +7,7 @@ Tells the class who was picked and lets the teacher decide whether the turn is r
 ## Requirements
 
 ### Requirement: Show who was picked
-The result SHALL show the full name and roll number of each picked student in text large enough for the last row. A heading SHALL say how many students are asked to come: one, two or three.
+The result SHALL show the full name and roll number of each picked student in text large enough for the last row. A heading SHALL say how many students are asked to come: one, two or three. While a question is shown, the heading SHALL give its room to the question and stay for screen readers.
 
 Source: REQ-070, GAP-01, Q-03
 
@@ -19,6 +19,10 @@ Source: REQ-070, GAP-01, Q-03
 - **GIVEN** the turn size is 3 and two students are left
 - **WHEN** a turn has finished
 - **THEN** the result shows both, with the heading for two
+
+#### Scenario: A question is drawn
+- **WHEN** a question is shown in the result
+- **THEN** names and roll numbers stay visible, and the dialog keeps its heading as its name
 
 ### Requirement: Record the turn
 The teacher SHALL be able to record the turn with one action. Each picked student's number of calls SHALL rise by one, the student SHALL join the called list if no-repeat was on at the start of the turn, and the result SHALL close.
@@ -60,13 +64,19 @@ Source: REQ-072, GAP-13
 - **THEN** one message says both that the change was not saved and that everybody has been called, and it stays long enough to read both
 
 ### Requirement: Close without recording
-The teacher SHALL be able to close the result with a control or with Esc. Nothing SHALL be recorded, and the students can be picked again.
+The teacher SHALL be able to close the result with a control or with Esc. The turn SHALL NOT be recorded, and the students can be picked again. Only points that were given, and the card stored with them, SHALL stay.
 
-Source: REQ-073, REQ-100
+Source: REQ-073, REQ-100, DEC-004
 
 #### Scenario: Close and Esc
+- **GIVEN** no points were given
 - **WHEN** the teacher closes the result, or presses Esc
 - **THEN** the stage is ready for the next turn and the saved data is unchanged
+
+#### Scenario: Points were given
+- **GIVEN** the picked student has got points
+- **WHEN** the teacher closes the result, or presses Esc
+- **THEN** the points are kept, and number of calls and called list are unchanged
 
 ### Requirement: Recording survives a second window
 When another window has saved newer data, the turn SHALL be recorded in that newer data, so that neither is lost. When another window has deleted the class, nothing SHALL be recorded and a message SHALL say so.
@@ -132,7 +142,7 @@ Source: REQ-099, DEF-013
 - **THEN** the start button has the focus
 
 ### Requirement: The result fits every supported screen
-Names, cards and controls of the result SHALL lie inside the viewport width from 320 px, and SHALL be reachable by scrolling on a low screen. Long names SHALL stay fully visible. At 1280 px and more a name SHALL have a text size of at least 48 px.
+Names, cards and controls of the result SHALL lie inside the viewport width from 320 px, and SHALL be reachable by scrolling on a low screen. Long names SHALL stay fully visible. At 1280 px and more a name SHALL have a text size of at least 48 px, or 24 px while a question is shown.
 
 Source: DEC-011, GAP-03
 
@@ -155,6 +165,11 @@ Source: DEC-011, GAP-03
 - **GIVEN** the same result
 - **WHEN** a card has been chosen
 - **THEN** no title or text of the three cards is cut off, and each control can be reached
+
+#### Scenario: A question is shown
+- **GIVEN** three picked students, and a viewport of 1280 x 720 px
+- **WHEN** a question is drawn
+- **THEN** the names get smaller to make room and are still shown in full
 
 ### Requirement: Offer three hidden cards
 When cards are on, the result SHALL offer three face-down cards with three different contents. Before a choice, nothing a teacher, student or screen reader can perceive SHALL tell what a card holds.
@@ -211,6 +226,11 @@ Source: REQ-075
 - **WHEN** the teacher records the turn without a card
 - **THEN** the turn is recorded as usual
 
+#### Scenario: While a question is shown
+- **GIVEN** a question was drawn before a card was chosen
+- **WHEN** the students choose a card
+- **THEN** all three titles are shown with their marks, and the text of the chosen card stands above the cards
+
 ### Requirement: One card for all picked students
 A turn SHALL have one card, however many students were picked. With two or three students the result SHALL say before and after the choice that the card is for all of them.
 
@@ -221,9 +241,9 @@ Source: REQ-075, REQ-076
 - **THEN** the text beside them speaks of one student, of both, or of all three, and still does after the choice
 
 ### Requirement: Remember the last card
-Recording a turn SHALL store the title of the chosen card as last card of each student who is recorded, in one step with the call. Nothing else SHALL store it. Without a chosen card, the last card SHALL stay as it was.
+Recording a turn, or giving points in it, SHALL store the title of the chosen card as last card of each student who is recorded or gets points, in one step with the call or the points. A card chosen after the points SHALL be stored at once. Nothing else SHALL store it. Without a chosen card, the last card SHALL stay as it was.
 
-Source: REQ-076, REQ-071, REQ-072
+Source: REQ-076, REQ-071, REQ-072, DEC-004
 
 #### Scenario: Record, or record and go on
 - **GIVEN** a result with three students and a chosen card
@@ -236,7 +256,7 @@ Source: REQ-076, REQ-071, REQ-072
 - **THEN** the student has one call more and the same last card
 
 #### Scenario: Closed without recording
-- **GIVEN** a card has been chosen
+- **GIVEN** a card has been chosen, and no points were given
 - **WHEN** the teacher closes the result, or presses Esc
 - **THEN** the saved data is unchanged, and the next result offers three face-down cards
 
@@ -250,8 +270,18 @@ Source: REQ-076, REQ-071, REQ-072
 - **WHEN** the app opens
 - **THEN** these students have no last card, and all other saved data is kept
 
+#### Scenario: Points were given
+- **GIVEN** a chosen card
+- **WHEN** the teacher gives points and closes the result without recording
+- **THEN** each student who got them has this last card, also after a reload
+
+#### Scenario: Card is chosen after the points
+- **GIVEN** the teacher has given points
+- **WHEN** a card is chosen and the result is closed without recording
+- **THEN** each student who got points has this last card
+
 ### Requirement: A card is never shown as given before it is stored
-Until the turn is recorded, the result SHALL say that the card is saved only with the turn. Afterwards the message SHALL name the card only together with the students for whom it was recorded.
+Until the card is stored, the result SHALL say that it is saved only with points or with the turn. It SHALL call the card saved only when it is in the storage of the device. After recording, the message SHALL name the card only together with the students for whom it was recorded.
 
 Source: REQ-076, UNK-08
 
@@ -273,6 +303,16 @@ Source: REQ-076, UNK-08
 - **GIVEN** a chosen card, and the device refuses to save
 - **WHEN** the teacher records the turn
 - **THEN** the message says that this could not be saved and does not name the card
+
+#### Scenario: Points were given
+- **GIVEN** a chosen card
+- **WHEN** points are given, and the device saves them or refuses to
+- **THEN** the result says that the card is saved, or still says that it is not
+
+#### Scenario: Card is refused after the points
+- **GIVEN** points were saved without a card, and the device now refuses to save
+- **WHEN** a card is chosen
+- **THEN** the result calls the points saved, but not the card
 
 ### Requirement: Cards can be turned off
 The settings drawer SHALL have a switch for the cards. The choice SHALL be saved and SHALL apply to every class, from the next turn on. The default SHALL be on.
@@ -317,3 +357,13 @@ Source: REQ-095
 - **GIVEN** the device asks for reduced motion
 - **WHEN** a card is chosen
 - **THEN** all three show their contents at once, without an animation
+
+### Requirement: Picked students with one name are told apart
+When two picked students have the same name, every text that lists picked students SHALL add their roll numbers, in the result and in the message after closing or recording.
+
+Source: REQ-015, REQ-071, REQ-086
+
+#### Scenario: One of the two has gone
+- **GIVEN** two students called Lê An are picked, and another window has removed the second one
+- **WHEN** the teacher gives points and records the turn
+- **THEN** result and message name number 1 as the one who got them and was recorded, and number 2 as left out

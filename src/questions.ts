@@ -1,4 +1,5 @@
 import { cleanName, plain, splitQuoted, unixLines } from './roster'
+import { shuffle } from './selection'
 import { defaultState, newId, type Question } from './state'
 
 export const DEFAULT_SUBJECT = 'Câu hỏi chung'
@@ -29,6 +30,14 @@ export function ownQuestions(questions: Question[]) {
   const content = ({ subject, text, answer }: Entry) => JSON.stringify([subject, text, answer])
   const samples = new Set(defaultState.questions.map(content))
   return questions.filter((question) => !samples.has(content(question)))
+}
+
+/**
+ * Draws a question, each with the same chance, but not the text on screen. Null when there is none.
+ * Compares texts, because an import can bring the same question in twice.
+ */
+export function drawFrom(questions: Question[], shown: Question | null) {
+  return shuffle(questions.filter(({ text }) => text !== shown?.text))[0] ?? null
 }
 
 // Compared without accents, case, spaces and signs, like the headers of a name list.

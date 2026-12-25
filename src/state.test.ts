@@ -7,6 +7,7 @@ import {
   clearAbsences,
   defaultState,
   deleteClass,
+  giveGrade,
   markCalled,
   parseState,
   renameClass,
@@ -16,13 +17,14 @@ import {
   selectClass,
   setAbsent,
 } from './state'
+import { pointsOf } from './scores'
 
-const SETTINGS = { theme: 'light', turnSize: 1, turnSeconds: 15, noRepeat: true, perks: true }
-const HISTORY = { calledCount: 2, score: 18, lastPerk: 'Gợi ý' }
+const SETTINGS = { theme: 'light', turnSize: 1, turnSeconds: 15, noRepeat: true, perks: true, answerSeconds: 60 }
+const HISTORY = { calledCount: 2, score: 18, lastPerk: 'Gợi ý', grades: { t1: 10, t2: 8 } }
 const an = { id: 'a', name: 'Lê An', absent: false, ...HISTORY }
-const binh = { id: 'b', name: 'Trần Bình', absent: true, calledCount: 0, lastPerk: '' }
+const binh = { id: 'b', name: 'Trần Bình', absent: true, calledCount: 0, lastPerk: '', grades: {} }
 const classA = { id: 'A', name: 'Lớp 6A', students: [an, binh], calledIds: ['b', 'a'] }
-const chi = { id: 'c', name: 'Vũ Chi', absent: true, calledCount: 1, lastPerk: '' }
+const chi = { id: 'c', name: 'Vũ Chi', absent: true, calledCount: 1, lastPerk: '', grades: {} }
 const classB = { id: 'B', name: 'Lớp 7B', students: [chi], calledIds: ['c'] }
 const twoClasses = { ...defaultState, classes: [classA, classB], activeClassId: 'A' }
 const data = (changes: object) => JSON.stringify({ ...twoClasses, ...changes })
@@ -89,13 +91,27 @@ test.each([5, null, {}, undefined])('a last card that is not text (%j) becomes n
   expect(parseState(data({ classes }))?.classes[0]!.students).toEqual([{ ...an, lastPerk: '' }])
 })
 
-test('turn size, turn length, no-repeat and cards are read, or get their defaults', () => {
+test('data from before points existed is read, and its students have none', () => {
+  const { grades: _, ...old } = an
+  expect(parseState(data({ classes: [{ ...classA, students: [old] }] }))?.classes[0]!.students).toEqual([
+    { ...an, grades: {} },
+  ])
+})
+
+test.each([[null], [18], [[10]], [{ t1: '10' }], [{ t1: 10, t2: null }], [{ t1: -5 }]])(
+  'damaged points (%j) make the data unreadable, so that a copy keeps them',
+  (grades) => {
+    expect(parseState(data({ classes: [{ ...classA, students: [{ ...an, grades }] }] }))).toBeNull()
+  },
+)
+
+test('turn size, turn length, no-repeat, cards and answer time are read, or get their defaults', () => {
   const read = (settings: object) => parseState(data({ settings }))?.settings
-  const valid = { theme: 'dark', turnSize: 3, turnSeconds: 20, noRepeat: false, perks: false }
+  const valid = { theme: 'dark', turnSize: 3, turnSeconds: 20, noRepeat: false, perks: false, answerSeconds: 90 }
   expect(read(valid)).toEqual(valid)
   expect(read({ theme: 'dark' })).toEqual({ ...SETTINGS, theme: 'dark' })
   for (const [turnSize, turnSeconds, noRepeat] of [[0, 0, 0], [4, 10, 1], ['2', '8', 'false'], [null, null, null]]) {
-    expect(read({ turnSize, turnSeconds, noRepeat, perks: noRepeat })).toEqual(SETTINGS)
+    expect(read({ turnSize, turnSeconds, noRepeat, perks: noRepeat, answerSeconds: turnSeconds })).toEqual(SETTINGS)
   }
 })
 
@@ -160,6 +176,7 @@ describe('changes', () => {
       absent: false,
       calledCount: 0,
       lastPerk: '',
+      grades: {},
     })
     expect(appState.value.classes[1]).toBe(classB)
   })
@@ -209,6 +226,21 @@ describe('changes', () => {
     expect(activeClass().students).toEqual([an, { ...binh, calledCount: 1, lastPerk: 'Tự lực' }])
     markCalled('A', ['a', 'b'], true)
     expect(activeClass().students.map(({ lastPerk }) => lastPerk)).toEqual(['Gợi ý', 'Tự lực'])
+  })
+
+  test('a grade is added once for each turn, and a second one replaces it', () => {
+    giveGrade('A', ['a', 'b'], 't3', 10, 'Tự lực')
+    giveGrade('A', ['a', 'b'], 't3', 10)
+    giveGrade('A', ['a', 'b', 'gone'], 't3', 8)
+    expect(activeClass()).toEqual({
+      ...classA,
+      students: [
+        { ...an, grades: { t1: 10, t2: 8, t3: 8 }, lastPerk: 'Tự lực' },
+        { ...binh, grades: { t3: 8 }, lastPerk: 'Tự lực' },
+      ],
+    })
+    expect(activeClass().students.map(pointsOf)).toEqual([26, 8])
+    expect(appState.value.classes[1]).toBe(classB)
   })
 
   test('a turn started with no-repeat off raises only the number of calls', () => {

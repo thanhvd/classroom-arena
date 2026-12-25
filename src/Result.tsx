@@ -1,5 +1,8 @@
-import { useLayoutEffect, useRef } from 'preact/hooks'
-import { choosePerk, dropTurn, recordTurn, type Turn } from './turn'
+import { useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { QuestionPanel } from './QuestionPanel'
+import {
+  choosePerk, closeResult, drawQuestion, gradeFate, gradeText, gradeTurn, recordTurn, type Turn,
+} from './turn'
 
 const HEADINGS = ['Mời em lên bảng', 'Mời hai em lên bảng', 'Mời ba em lên bảng']
 /** One card for all picked students: the invitation, and whose card it is. */
@@ -16,9 +19,19 @@ interface Props {
   onNext: () => void
 }
 
-/** Who was picked. Esc closes it like its last button, without recording. */
+/** What closing means after points were given (DEC-004). */
+const AFTER_CLOSING = [
+  'Nếu đóng mà không ghi nhận, điểm vẫn được giữ và em vẫn có thể được gọi lại.',
+  'Nếu đóng mà không ghi nhận, điểm vẫn được giữ và các em vẫn có thể được gọi lại.',
+]
+
+/** Who was picked, and the oral test. Esc closes it like its last button, without recording. */
 export function Result({ turn, onNext }: Props) {
-  const { winners } = turn
+  const { winners, question } = turn
+  const fate = gradeFate.value
+  const kept = fate !== null && fate.saved.length > 0
+  /** Why no question came. */
+  const [notice, setNotice] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
   const names = useRef<HTMLHeadingElement>(null)
 
@@ -29,8 +42,21 @@ export function Result({ turn, onNext }: Props) {
     dialog.current!.scrollTop = 0 // on a low screen the focus has scrolled past the heading
   }, [])
 
+  const draw = () => {
+    const drawn = drawQuestion()
+    if (drawn) setNotice('')
+    else if (question) setNotice('Kho không có câu hỏi nào khác.')
+    else setNotice('Kho câu hỏi đang trống. Hãy thêm câu hỏi trong phần cài đặt, mục “Câu hỏi”.')
+    return drawn
+  }
+
   return (
-    <dialog class="dialog result" aria-labelledby="result-title" ref={dialog} onClose={dropTurn}>
+    <dialog
+      class={question ? 'dialog result asking' : 'dialog result'}
+      aria-labelledby="result-title"
+      ref={dialog}
+      onClose={closeResult}
+    >
       <p class="kicker" id="result-title">
         {HEADINGS[winners.length - 1]}
       </p>
@@ -44,7 +70,30 @@ export function Result({ turn, onNext }: Props) {
           </span>
         ))}
       </h2>
-      {turn.cards.length > 0 && <Cards turn={turn} />}
+      {turn.cards.length > 0 && <Cards turn={turn} saved={fate !== null && fate.cardSaved} />}
+      {question && (
+        <QuestionPanel
+          turn={turn}
+          question={question}
+          onOther={draw}
+          onGrade={(points) => {
+            setNotice('')
+            gradeTurn(points)
+          }}
+        />
+      )}
+      {/* Always there, because screen readers announce changes only in an area they already know. */}
+      <p class="result-status" role="status">
+        {[
+          notice,
+          gradeText(),
+          kept && AFTER_CLOSING[Math.min(winners.length, 2) - 1],
+          fate && fate.unsaved.length > 0 && 'Bấm lại mức điểm để thử lưu lần nữa.',
+          fate && fate.lost.length > 0 && 'Hãy cho điểm lại.',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      </p>
       <div class="buttons">
         <button type="button" class="button primary" onClick={() => recordTurn()}>
           Ghi nhận
@@ -52,15 +101,20 @@ export function Result({ turn, onNext }: Props) {
         <button type="button" class="button" onClick={onNext}>
           Ghi nhận và chơi tiếp
         </button>
-        <button type="button" class="button" onClick={dropTurn}>
-          Đóng, không ghi nhận
+        {!question && (
+          <button type="button" class="button" onClick={draw}>
+            Bốc câu hỏi
+          </button>
+        )}
+        <button type="button" class="button" onClick={closeResult}>
+          {kept ? 'Đóng, giữ điểm, không ghi nhận' : 'Đóng, không ghi nhận'}
         </button>
       </div>
     </dialog>
   )
 }
 
-function Cards({ turn: { winners, cards, perk } }: { turn: Turn }) {
+function Cards({ turn: { winners, cards, perk, question }, saved }: { turn: Turn; saved: boolean }) {
   return (
     <>
       {/* Messages lie behind the dialog, so the choice is announced here. */}
@@ -68,8 +122,13 @@ function Cards({ turn: { winners, cards, perk } }: { turn: Turn }) {
         {perk ? (
           <>
             {OWNERS[winners.length - 1]}: <strong>{perk.title}</strong>.{' '}
-            <span class="unseen">{perk.text} </span>
-            Thẻ được lưu khi ghi nhận lượt.
+            {/* With a question below, the cards have room for their titles only. */}
+            <span class={question ? undefined : 'unseen'}>{perk.text} </span>
+            {saved
+              ? 'Thẻ đã được lưu.'
+              : question
+                ? 'Thẻ được lưu khi cho điểm hoặc ghi nhận lượt.'
+                : 'Thẻ được lưu khi ghi nhận lượt.'}
           </>
         ) : (
           INVITATIONS[winners.length - 1]
@@ -89,7 +148,7 @@ function Cards({ turn: { winners, cards, perk } }: { turn: Turn }) {
             {perk ? (
               <>
                 <span class="perk-state">{card === perk ? 'Đã chọn' : 'Bỏ lỡ'}</span>{' '}
-                <strong>{card.title}</strong> <span>{card.text}</span>
+                <strong>{card.title}</strong> <span class={question ? 'unseen' : undefined}>{card.text}</span>
               </>
             ) : (
               <strong>Thẻ {i + 1}</strong>

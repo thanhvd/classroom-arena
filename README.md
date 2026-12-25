@@ -26,25 +26,32 @@ Needs Node.js 24 or later.
 | `src/roster.ts` | Names: cleaning, short form, matching with the old list, reading pasted text and files |
 | `src/selection.ts` | Who can be picked, the fair draw, and the teacher's choice for the next turn |
 | `src/perks.ts` | The seven cards of the result and their deal |
-| `src/questions.ts` | Questions: cleaning, default subject, reading files |
+| `src/questions.ts` | Questions: cleaning, default subject, reading files, the draw |
 | `src/QuestionText.tsx` | Shows a question or an answer: finds formulas, bold, italic and code |
 | `src/formula.tsx` | Turns formulas in LaTeX into MathML; its tables list every command that works |
 | `src/QuestionTab.tsx` | Question settings: new question, import, list |
-| `src/ClassTab.tsx` | Class settings: classes, name list, attendance, designation, called list |
+| `src/ClassTab.tsx` | Class settings: classes, name list, attendance, designation, called list, score file |
 | `src/Dialog.tsx` | Questions and short forms that need an answer |
 | `src/sample.ts` | The 35 invented sample names and the five sample questions |
 | `src/messages.tsx` | `showMessage()` and the message area |
-| `src/Drawer.tsx` | Settings drawer, its tabs, display settings and rules for a turn |
+| `src/Drawer.tsx` | Settings drawer, its tabs, display settings and rules for a turn, copies of unreadable data |
 | `src/Lobby.tsx` | Lobby with the game cards, and the controls it shares with the stage |
 | `src/games.ts` | What a game has to provide, and the list of games |
 | `src/games/` | One file per game, and `recorder.ts`, a stand-in canvas for their tests |
-| `src/turn.ts` | A turn from the draw to its record, and the only animation loop |
+| `src/turn.ts` | A turn from the draw to its record, its points and what became of them, and the only animation loop |
 | `src/paint.ts` | Draws the picture of a game sharply, and moving text quickly |
 | `src/Stage.tsx` | Frame of every game: header, live name, picture, story text, progress, Space and swipe |
 | `src/Result.tsx` | Who was picked, and what the teacher does with it |
+| `src/QuestionPanel.tsx` | The oral test in the result: question, answer, clock, grades |
+| `src/scores.ts` | The total of a student, and the score file for Excel |
+| `src/download.ts` | Hands a file to the browser |
 | `src/shortcuts.ts` | Single-key shortcuts that do not disturb typing |
 | `src/styles.css` | Styles; all colors are variables at the top |
 | `vite.config.ts` | Build, including the content security policy |
+
+## Points
+
+A student has one entry in `grades` for each graded turn; the total is their sum. Giving a grade writes the entry of the turn, so nothing is added twice.
 
 ## Formulas
 

@@ -61,15 +61,16 @@ function moveToCopy(text: string) {
   localStorage.removeItem(STORAGE_KEY)
 }
 
-/** When the latest copy of unreadable data was made; null when there is none. */
-export function latestCopy(): Date | null {
+/** The copies of unreadable data on this device, the newest first. They can hold names of students. */
+export function unreadableCopies() {
   try {
-    const times = Object.keys(localStorage)
+    return Object.keys(localStorage)
       .filter((key) => key.startsWith(COPY_PREFIX))
-      .map((key) => Number(key.slice(COPY_PREFIX.length)))
-    return times.length > 0 ? new Date(Math.max(...times)) : null
+      .map((key) => ({ key, time: new Date(Number(key.slice(COPY_PREFIX.length))) }))
+      .filter(({ time }) => !Number.isNaN(time.getTime())) // not a key of this app
+      .sort((a, b) => b.time.getTime() - a.time.getTime())
   } catch {
-    return null
+    return []
   }
 }
 
@@ -91,8 +92,13 @@ export function startSaving(canSave: boolean, report: (problem: SaveProblem) => 
   /** Takes over data that another window has saved, but not its choice of the active class. */
   function follow(): SaveProblem | 'followed' | undefined {
     const text = localStorage.getItem(STORAGE_KEY)
-    if (text === null || text === known) return
+    if (text === known) return
     known = text
+    if (text === null) {
+      // Browser data was deleted. What is open here stays, and the next change saves all of it.
+      stored.value = { ...defaultState, classes: [], questions: [] }
+      return
+    }
     const state = parseState(text)
     if (!state) return (stopped = 'foreign')
 

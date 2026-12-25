@@ -185,12 +185,14 @@ test('at 320 px every control lies inside the viewport and has a name', async ({
   await lobby(page).settings.click()
   await classTab(page).designation.click()
   // Close, 3 tabs, class selector and 3 buttons, name list and 3 buttons, 35 students, everyone
-  // present; designation: 35 students and cancel; called list: its title takes the focus, and reset.
-  await check('[role=dialog]', 86)
+  // present; designation: 35 students and cancel; called list: its title takes the focus, and reset;
+  // score file.
+  await check('[role=dialog]', 87)
   await drawer(page).questionTab.click()
   await check('[role=dialog]', 16) // close, 3 tabs, 3 fields, add, file, title that takes the focus, samples, 5 to delete
   await drawer(page).displayTab.click()
-  await check('[role=dialog]', 15) // close, 3 tabs, 2 themes, fullscreen, 3 turn sizes, 3 lengths, no-repeat, cards
+  // Close, 3 tabs, 2 themes, fullscreen, 3 turn sizes, 3 lengths, no-repeat, cards, 3 answer times.
+  await check('[role=dialog]', 18)
 })
 
 test('at 320 px with 200% text the drawer options and the switch stay visible', async ({ page }) => {

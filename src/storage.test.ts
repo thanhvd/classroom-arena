@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { addClass, appState, changeSettings, defaultState, parseState } from './state'
-import { COPY_PREFIX, followOthers, latestCopy, loadState, startSaving, STORAGE_KEY, stored as savedState } from './storage'
+import { COPY_PREFIX, followOthers, loadState, startSaving, STORAGE_KEY, stored as savedState, unreadableCopies } from './storage'
 
 const NOW = 1_766_620_800_000
 const DAMAGED = '{"version":1,'
@@ -215,13 +215,50 @@ describe('another window', () => {
     expect(JSON.parse(stored.get(STORAGE_KEY)!).classes).toHaveLength(2)
     expect(report).not.toHaveBeenCalled()
   })
+
+  test.each([
+    ['noticed', true],
+    ['not noticed yet', false],
+  ])('after emptied storage nothing counts as saved, and the next change saves all that is open (%s)', (_, noticed) => {
+    addClass('Lớp 7B')
+    const open = appState.value
+    stored.clear()
+    if (noticed) {
+      storageEvent()
+      expect(savedState.value).toMatchObject({ classes: [], questions: [] })
+      expect(appState.value).toBe(open)
+    }
+    setItem.mockImplementationOnce(throwFull)
+    changeSettings({ theme: 'dark' })
+    expect(savedState.value).toMatchObject({ classes: [], questions: [] })
+    changeSettings({ theme: 'light' })
+    expect(JSON.parse(stored.get(STORAGE_KEY)!)).toEqual(open)
+    expect(savedState.value).toEqual(open)
+    expect(report.mock.calls).toEqual([['failed']])
+  })
+
+  test('data another window saves after emptied storage replace what is open, which is reported', () => {
+    addClass('Lớp 7B')
+    stored.clear()
+    storageEvent()
+    stored.set(STORAGE_KEY, theirs)
+    storageEvent()
+    expect(appState.value.classes).toHaveLength(1)
+    expect(report.mock.calls).toEqual([['lost']])
+  })
 })
 
-test('the latest copy is found among other keys', () => {
+test('copies are found among other keys, the newest first', () => {
   vi.stubGlobal('localStorage', { [STORAGE_KEY]: '', other: '' })
-  expect(latestCopy()).toBeNull()
-  vi.stubGlobal('localStorage', { [COPY_PREFIX + NOW]: '', [COPY_PREFIX + 5]: '', other: '' })
-  expect(latestCopy()).toEqual(new Date(NOW))
+  expect(unreadableCopies()).toEqual([])
+  const malformed = ['abc', '1e99'].map((time) => [COPY_PREFIX + time, ''])
+  vi.stubGlobal('localStorage', {
+    [COPY_PREFIX + 5]: '', [COPY_PREFIX + NOW]: '', other: '', ...Object.fromEntries(malformed),
+  })
+  expect(unreadableCopies()).toEqual([
+    { key: COPY_PREFIX + NOW, time: new Date(NOW) },
+    { key: COPY_PREFIX + 5, time: new Date(5) },
+  ])
   vi.stubGlobal('localStorage', undefined)
-  expect(latestCopy()).toBeNull()
+  expect(unreadableCopies()).toEqual([])
 })
