@@ -60,6 +60,7 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 2026-12-25 | Review 14: S1 to S4 and minor points 2 and 4 are fixed. The lobby may scroll with the margin on; the margin test looks at both ends of the page. Left: 1 and 3 | The requirement asks for a distance to the edges, not for a lobby without scrolling |
 | 2026-12-26 | Statues: in classes of 13 or more the numbers are at 15% while the class runs across the line (1 to 3 s) | At 40% or more, 60 students are above the flash limit, also in a 20 s turn. Color and disc can be followed, and the number is back at the stop |
 | 2026-12-26 | Review 15: S1, S2 and minor point 1 are fixed. Left: 2 (runners overlap for a moment) and 3 ("Hì hì!" is small) | Point 1: a circle, a triangle and an octagon one after the other could recall the TV series, so "SẴN SÀNG" has no shape. Ring, sign and wobble say the same as "Hì hì!" |
+| 2026-12-26 | CI runs the browser tests on three machines at the same time. The time limit of 15 minutes stays | With 665 tests one machine reached the limit, and the game of statues was not deployed. All three must pass before a deployment |
 | 2026-12-25 | Red light, green light is told as a game of statues: a friendly thing from outside (a butterfly, a breeze) makes one statue wobble, and that student is invited. A lamp instead of a laser, nothing that recalls the TV series | Nobody is caught or blamed for a mistake; DEC-002 asks for own artwork |
 
 ## Carried over to later changes
