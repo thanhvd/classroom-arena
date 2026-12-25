@@ -143,8 +143,9 @@ test('a message shows above the open drawer and is announced without moving focu
 
 test('a new message replaces the old one and gets its full display time', async ({ page }) => {
   await refuseFullscreen(page)
-  await page.clock.install()
+  await page.clock.install({ time: new Date(2026, 11, 25, 8) })
   await page.goto('/')
+  await page.clock.pauseAt(new Date(2026, 11, 25, 9)) // from here on only the test moves time
   await fillStorage(page)
   await lobby(page).fullscreen.click()
   await expect(message(page)).toContainText('toàn màn hình')

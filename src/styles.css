@@ -557,11 +557,11 @@ textarea.field {
 }
 
 .winners[data-count='2']:has(+ .perk-status) {
-  font-size: clamp(1.75rem, min(4.5vw, max(3rem, 8vh)), 5rem);
+  font-size: clamp(1.75rem, min(4.5vw, max(3rem, 7vh)), 5rem);
 }
 
 .winners[data-count='3']:has(+ .perk-status) {
-  font-size: clamp(1.75rem, min(3.75vw, max(3rem, 6.7vh)), 4rem);
+  font-size: clamp(1.75rem, min(3.75vw, max(3rem, 6.5vh)), 4rem);
 }
 
 .winners:focus {
@@ -769,7 +769,7 @@ textarea.field {
   align-items: center;
   gap: 0.5rem;
   min-height: 2.75rem;
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem min(0.75rem, 3vw); /* leaves room for enlarged text in a wide font */
   border: 1px solid var(--line-strong);
   border-radius: 0.5rem;
   cursor: pointer;
@@ -966,8 +966,15 @@ code {
   margin: 0.2em 0;
 }
 
+/* Without a math font, as on many phones, braces and roots do not grow. The browser loads this one
+   (400 KB) only when a formula is shown and none of the installed fonts named before it exists. */
+@font-face {
+  font-family: 'Bundled Math';
+  src: url('@fontsource/stix-two-math/files/stix-two-math-latin-400-normal.woff2') format('woff2');
+}
+
 math {
-  font-family: 'Cambria Math', 'STIX Two Math', 'Noto Sans Math', 'Latin Modern Math', math;
+  font-family: 'Cambria Math', 'STIX Two Math', 'Noto Sans Math', 'Latin Modern Math', 'Bundled Math', math;
   font-size: 1.1em;
   white-space: normal;
 }

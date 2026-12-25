@@ -277,6 +277,9 @@ for (const [turnSize, width, height] of [
     expect(await rest()).toBe(0)
     await cards.first().click()
     await expect(cards.first()).toContainText('Đã chọn')
+    // The cards are random; the longest text on each is the hardest case.
+    const longest = PERKS.map(({ text }) => text).sort((a, b) => b.length - a.length)[0]!
+    await cards.locator('> span:last-child').evaluateAll((texts, longest) => texts.forEach((text) => (text.textContent = longest)), longest)
     expect(await rest()).toBe(0)
     expect(await names.first().evaluate((name) => parseFloat(getComputedStyle(name).fontSize))).toBeGreaterThanOrEqual(48)
   })

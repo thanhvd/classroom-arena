@@ -103,13 +103,16 @@ describe('stops on the winners', () => {
             for (const { corners } of boxes) {
               const [[left, top], , [right, bottom]] = corners as [[number, number], unknown, [number, number]]
               expect(inside([left, top], width, height) && inside([right, bottom], width, height)).toBe(true)
+              let nearest = Infinity // in sectors from the pointer
+              let onPointer = false
               for (let x = left; x <= right; x += 2) {
                 for (let y = top; y <= bottom; y += 2) {
-                  const sectors = Math.abs(Math.atan2(y - centerY, x - centerX)) / ((2 * Math.PI) / count)
-                  expect(sectors).toBeGreaterThan(1.8) // the neighbor ends at 1.5, and the wheel may stop 0.3 off
-                  expect(x < tip || Math.abs(y - height / 2) > radius * 0.1).toBe(true)
+                  nearest = Math.min(nearest, Math.abs(Math.atan2(y - centerY, x - centerX)) / ((2 * Math.PI) / count))
+                  onPointer ||= x >= tip && Math.abs(y - height / 2) <= radius * 0.1
                 }
               }
+              expect(nearest).toBeGreaterThan(1.8) // the neighbor ends at 1.5, and the wheel may stop 0.3 off
+              expect(onPointer).toBe(false)
             }
           }
         }

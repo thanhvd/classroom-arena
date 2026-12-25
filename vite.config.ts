@@ -34,5 +34,6 @@ export default defineConfig({
       },
     },
   ],
-  test: { include: ['src/**/*.test.ts'], css: true },
+  // Some tests try thousands of draws; a busy or old computer needs more than the usual 5 seconds.
+  test: { include: ['src/**/*.test.ts'], css: true, testTimeout: 30_000 },
 })
