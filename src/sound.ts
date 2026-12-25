@@ -17,6 +17,11 @@ const SOUNDS = {
   bump: [[160, 0, 0.12, 0.3, 'triangle']],
   /** A duck. */
   quack: [[610, 0, 0.09, 0.07, 'sawtooth'], [470, 0.07, 0.14, 0.09, 'sawtooth']],
+  /** An alarm clock. */
+  ring: [
+    [1319, 0, 0.09, 0.2, 'triangle'], [1661, 0.07, 0.09, 0.2, 'triangle'], [1319, 0.14, 0.09, 0.2, 'triangle'],
+    [1661, 0.21, 0.09, 0.2, 'triangle'], [1319, 0.28, 0.09, 0.2, 'triangle'], [1661, 0.35, 0.2, 0.2, 'triangle'],
+  ],
   /** The last seconds of the answer clock. */
   beep: [[880, 0, 0.12, 0.3]],
   /** The end of the answer clock. */

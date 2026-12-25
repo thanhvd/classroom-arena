@@ -19,8 +19,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 11 | add-game-shrinking-zone (02) | **done** | 687 unit, 550 browser | Names on the map only up to 12 students. With 35 and more, figures cover each other for moments. Not checked: a real projector or phone, sound by ear, Firefox, Safari |
 | 12 | add-game-crew-vote (05) | **done** | 748 unit, 578 browser | At 8 seconds single votes are too fast to follow, bars and leader are not. Not checked: a native speaker's opinion on the ten lines, a real projector or phone, sound by ear, Firefox, Safari |
 | 13 | add-game-claw-machine (08) | **done** | 808 unit, 607 browser | With 4 students, 3 drawn, 20 s on a 4:3 screen the flash share reaches 0.222 (limit 0.25). Not checked: a real projector or phone, sound by ear, Firefox, Safari |
-| 14 | add-game-pass-the-bomb (07) | building | | |
-| 15 | add-game-red-light (04) | waiting | | |
+| 14 | add-game-pass-the-bomb (07) | **done** | 897 unit, 635 browser | With an alarm clock instead of a bomb. At a corner of the table a neighbor can be nearer to the clock; a line shows the holder. Not checked: a real projector or phone, how the ring sounds, Firefox, Safari |
+| 15 | add-game-red-light (04) | building | | |
 | 16 | add-game-card-pack (03) | waiting | | |
 | 17 | add-game-radar (06) | waiting | | |
 | - | Parity audit (Stage E) | waiting | | |
@@ -57,6 +57,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 2026-12-25 | Review 12: M1 (the length of the bars showed the winner), S1 to S3 and minor points 1 to 4, 7 and 8 are fixed. Left: 5 and 6 | Small names before the start appear large on the cards; three of three students is a rare case |
 | 2026-12-25 | Review 13: S1 to S3 and minor points 1 to 5 and 8 are fixed. The seed of a browser test now also fixes the draw, for all games. Left: 6 and 7 | Before, a flash test measured another turn each time, so it could pass or fail by luck |
 | 2026-12-25 | Pass the bomb becomes pass the alarm clock: it goes round the ring and rings at the end | A bomb that goes off beside a named child does not fit a class. The rules stay: fewer and fewer seconds, five stay in play, the others are safe |
+| 2026-12-25 | Review 14: S1 to S4 and minor points 2 and 4 are fixed. The lobby may scroll with the margin on; the margin test looks at both ends of the page. Left: 1 and 3 | The requirement asks for a distance to the edges, not for a lobby without scrolling |
+| 2026-12-25 | Red light, green light is told as a game of statues: a friendly thing from outside (a butterfly, a breeze) makes one statue wobble, and that student is invited. A lamp instead of a laser, nothing that recalls the TV series | Nobody is caught or blamed for a mistake; DEC-002 asks for own artwork |
 
 ## Carried over to later changes
 
@@ -89,6 +91,7 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | All game changes | The first picture must also be equal before and after the start on tall screens (390 x 844, 1080 x 1920). Measure flashing with 3, 4, 12 and 60 students in both themes, on 16:9 and also on 4:3 screens (1400 x 1050), because many school projectors are 4:3. White text that grows or moves is the usual cause. Measure on Linux too, with 150% text: its wide font makes the names larger. Use names long enough to fill their space. A mark on the winner before the reveal must make a test fail: ring, trail, map dot, speech bubble and sound | Reviews 9 and 10 |
 | All game changes | Tests that play many turns set `Math.random` directly; `vi.spyOn` stores every call and used up the memory on Linux. Chances or numbers that a scene shows must be true | Build report 11 |
 | All game changes | Nothing drawn before the reveal may be computed from the result, not even a scale or a total. Test it: play with the same dice and another result, and require equal pictures up to the reveal, also with 2 students | Review 12 |
+| add-game-radar | The last game brings the lobby to ten cards. Look at it as a whole: on 1920 x 1080 and 1280 x 720 a teacher should see all ten, or at least notice that there are more below | Build report 14 |
 | All game changes | Raise the counts of cards and controls in `e2e/game-stage.spec.ts` and `e2e/app-shell.spec.ts` | Build report 9 |
 | add-question-bank | Five sample questions on first run | Approved map, adjusted in change 1 |
 

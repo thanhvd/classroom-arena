@@ -108,3 +108,10 @@ export const ClawIcon = () => (
     <path d="M3 21.5h18" />
   </Icon>
 )
+
+export const AlarmIcon = () => (
+  <Icon>
+    <circle cx="12" cy="13" r="7.5" />
+    <path d="M12 9v4l2.5 2M3 6.5L6.5 3.5M21 6.5L17.5 3.5M7 19l-2 2.5M17 19l2 2.5" />
+  </Icon>
+)

@@ -771,7 +771,16 @@ test.describe('text size and margin', () => {
     await result(page).record.click()
     await inside(message(page))
     await stage(page).back.click()
-    await inside(page.locator('.lobby'))
+    // The lobby can be higher than the screen: its top keeps the distance at first, its end after scrolling.
+    const edges = () => page.locator('.lobby').evaluate((element) => {
+      const { left, right, top, bottom } = element.getBoundingClientRect()
+      return { left, right: innerWidth - right, top, bottom: innerHeight - bottom }
+    })
+    const first = await edges()
+    for (const side of [first.left, first.right]) expect(side).toBeGreaterThanOrEqual(x)
+    expect(first.top).toBeGreaterThanOrEqual(y)
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+    expect((await edges()).bottom).toBeGreaterThanOrEqual(y)
   })
 
   const long = ['Nguyễn Phan Hoàng Gia Bảo Long Thành Đạt', 'Trần Lê Nguyễn Phương Quỳnh Anh Thư', 'Nguyễnphươngquỳnhanhthưtrầnlênguyễn']
