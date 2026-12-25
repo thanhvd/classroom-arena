@@ -1,22 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import { STORAGE_KEY } from '../src/storage'
 import {
-  classTab, dialog, drawer, fillStorage, lobby, message, openStage, result, saved, stage, withClasses,
+  classTab, dialog, drawer, fillStorage, finish, lobby, message, openResult, openStage, picked, refuseWrites,
+  result, saved, stage, withClasses,
 } from './helpers'
 
 const twelve = Array.from({ length: 12 }, (_, i) => `Trần Văn Em${i + 1}`)
-const finish = (page: Page) => page.clock.runFor(8100)
-
-async function openResult(page: Page, ...args: Parameters<typeof openStage> extends [Page, ...infer Rest] ? Rest : never) {
-  await openStage(page, ...args)
-  await stage(page).start.click()
-  await finish(page)
-  await expect(result(page).root).toBeVisible()
-}
-
-/** The picked students as places in the list, from the numbers in the result. */
-const picked = async (page: Page) =>
-  (await result(page).names.allTextContents()).map((text) => Number(text.match(/Số (\d+)/)![1]) - 1)
 
 test('heading, full names and roll numbers for one, two and three students', async ({ page }) => {
   for (const [turnSize, heading] of [[1, 'Mời em lên bảng'], [2, 'Mời hai em lên bảng'], [3, 'Mời ba em lên bảng']] as const) {
@@ -275,15 +264,6 @@ test.describe('picked students who are no longer in the class', () => {
 test.describe('a problem with saving is told together with the reason why nobody is left', () => {
   const three = ['Lê An', 'Vũ Chi', 'Đỗ Dung']
   const openLast = (page: Page) => openResult(page, { 'Lớp 6A': three }, { settings: { turnSize: 3 } })
-  const refuseWrites = (page: Page) =>
-    page.evaluate((key) => {
-      const original = Storage.prototype.setItem
-      Storage.prototype.setItem = function (name, value) {
-        if (name === key) throw new DOMException('full', 'QuotaExceededError')
-        original.call(this, name, value)
-      }
-      Object.assign(window, { allowWrites: () => (Storage.prototype.setItem = original) })
-    }, STORAGE_KEY)
 
   test('not saved', async ({ page }) => {
     await openLast(page)
@@ -341,7 +321,7 @@ test('the result takes the focus on the names, not on a control', async ({ page 
   await expect(names).toBeFocused()
   await expect(names).toHaveAccessibleName(/^Số \d+ Trần Văn Em\d+ Số \d+ Trần Văn Em\d+$/)
   await page.keyboard.press('Tab')
-  await expect(result(page).record).toBeFocused()
+  await expect(result(page).cards.first()).toBeFocused()
 })
 
 test('F during a result keeps it in front', async ({ page }) => {

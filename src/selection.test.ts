@@ -23,7 +23,7 @@ import {
   type Settings,
 } from './state'
 
-const student = (id: string, absent = false) => ({ id, name: `Em ${id}`, absent, calledCount: 0 })
+const student = (id: string, absent = false) => ({ id, name: `Em ${id}`, absent, calledCount: 0, lastPerk: '' })
 const classOf = (ids: string, changes: Partial<SchoolClass> = {}): SchoolClass => ({
   id: 'A',
   name: 'Lớp 6A',

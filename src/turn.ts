@@ -3,6 +3,7 @@ import { drawerOpener } from './Drawer'
 import type { Game, Player, Scene } from './games'
 import { addMessage, clearMessage, showMessage } from './messages'
 import { listNames } from './roster'
+import { dealPerks, type Perk } from './perks'
 import { designatedIds, drawStudents, eligibleStudents, endDesignation } from './selection'
 import { activeClass, appState, markCalled, type SchoolClass, type Settings } from './state'
 import { followOthers } from './storage'
@@ -16,6 +17,10 @@ export interface Turn {
   players: Player[]
   winners: Player[]
   scene: Scene
+  /** Three face-down cards; none when they are turned off. */
+  cards: Perk[]
+  /** The chosen card. It is stored only when the turn is recorded. */
+  perk: Perk | null
   /** False while the game runs, true while the result is open. */
   done: boolean
 }
@@ -65,8 +70,17 @@ export function startTurn(swiped = false): boolean {
     scene.beats = [{ ...first!, text: game.swipeText }, ...others]
   }
   turnTime.value = 0
-  turn.value = { schoolClass, settings, designated, players, winners, scene, done: false }
+  const cards = settings.perks ? dealPerks() : []
+  turn.value = {
+    schoolClass, settings, designated, players, winners, scene, cards, perk: null, done: false,
+  }
   return true
+}
+
+/** Turns the cards of the open result over. The first choice is final. */
+export function choosePerk(perk: Perk) {
+  const current = turn.peek()
+  if (current && !current.perk) turn.value = { ...current, perk }
 }
 
 /** Ends a turn, or its result, without recording anything. */
@@ -84,7 +98,7 @@ export function leaveStage() {
  * message on screen then tells all that happened, so whoever has more to say must add to it.
  */
 export function recordTurn(): boolean {
-  const { schoolClass, settings, winners } = turn.peek()!
+  const { schoolClass, settings, winners, perk } = turn.peek()!
   dropTurn()
   clearMessage()
   followOthers() // may show that data was lost
@@ -98,12 +112,14 @@ export function recordTurn(): boolean {
   const recorded = winners.filter(inClass)
   const gone = winners.filter((one) => !inClass(one))
   if (recorded.length > 0) {
-    addMessage(`Đã ghi nhận lượt của ${listed(recorded)}.`)
+    const card = perk ? `, với thẻ “${perk.title}”` : ''
+    addMessage(`Đã ghi nhận lượt của ${listed(recorded)}${card}.`)
     // When this cannot be saved, a message about that replaces the one above.
     markCalled(
       schoolClass.id,
       recorded.map(({ id }) => id),
       settings.noRepeat,
+      perk?.title,
     )
   }
   if (gone.length > 0) {

@@ -23,7 +23,7 @@ describe('names', () => {
 })
 
 describe('matching', () => {
-  const student = (id: string, name: string) => ({ id, name, absent: false, calledCount: 0 })
+  const student = (id: string, name: string) => ({ id, name, absent: false, calledCount: 0, lastPerk: '' })
   const old = [student('1', 'Lê An'), student('2', 'Vũ Chi'), student('3', 'Lê An')]
   const ids = (names: string[]) => {
     const { matched, removed } = matchRoster(old, names)

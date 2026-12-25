@@ -1,4 +1,5 @@
 import { signal } from '@preact/signals'
+import type { ComponentChildren } from 'preact'
 import { useId, useLayoutEffect, useRef } from 'preact/hooks'
 import { ClassTab } from './ClassTab'
 import { dialogOpen } from './Dialog'
@@ -160,8 +161,23 @@ export function TurnSizeOptions() {
 
 const TURN_LENGTH_OPTIONS = TURN_SECONDS.map((seconds) => [seconds, `${seconds} giây`] as const)
 
+interface SwitchProps {
+  on: boolean
+  onToggle: () => void
+  children: ComponentChildren
+}
+
+function Switch({ on, onToggle, children }: SwitchProps) {
+  return (
+    <button type="button" class="group switch" role="switch" aria-checked={on} onClick={onToggle}>
+      <span class="switch-label">{children}</span>
+      <span class="switch-track" />
+    </button>
+  )
+}
+
 function DisplayTab() {
-  const { theme, turnSeconds, noRepeat } = appState.value.settings
+  const { theme, turnSeconds, noRepeat, perks } = appState.value.settings
   return (
     <>
       <fieldset class="group">
@@ -173,16 +189,9 @@ function DisplayTab() {
         />
       </fieldset>
       {fullscreenSupported && (
-        <button
-          type="button"
-          class="group switch"
-          role="switch"
-          aria-checked={isFullscreen.value}
-          onClick={toggleFullscreen}
-        >
-          <span class="switch-label">Mở toàn màn hình (phím&nbsp;F)</span>
-          <span class="switch-track" />
-        </button>
+        <Switch on={isFullscreen.value} onToggle={toggleFullscreen}>
+          Mở toàn màn hình (phím&nbsp;F)
+        </Switch>
       )}
       <fieldset class="group">
         <legend>Số học sinh mỗi lượt</legend>
@@ -196,17 +205,13 @@ function DisplayTab() {
           onSelect={(chosen) => changeSettings({ turnSeconds: chosen })}
         />
       </fieldset>
-      <button
-        type="button"
-        class="group switch"
-        role="switch"
-        aria-checked={noRepeat}
-        onClick={() => changeSettings({ noRepeat: !noRepeat })}
-      >
-        <span class="switch-label">Không gọi lại em đã lên bảng</span>
-        <span class="switch-track" />
-      </button>
-      <p class="soft">Số học sinh, độ dài lượt và cách gọi áp dụng cho mọi lớp.</p>
+      <Switch on={noRepeat} onToggle={() => changeSettings({ noRepeat: !noRepeat })}>
+        Không gọi lại em đã lên bảng
+      </Switch>
+      <Switch on={perks} onToggle={() => changeSettings({ perks: !perks })}>
+        Chọn thẻ may mắn sau mỗi lượt
+      </Switch>
+      <p class="soft">Số học sinh, độ dài lượt, cách gọi và thẻ may mắn áp dụng cho mọi lớp.</p>
     </>
   )
 }

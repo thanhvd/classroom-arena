@@ -1,7 +1,14 @@
 import { useLayoutEffect, useRef } from 'preact/hooks'
-import { dropTurn, recordTurn, type Turn } from './turn'
+import { choosePerk, dropTurn, recordTurn, type Turn } from './turn'
 
 const HEADINGS = ['Mời em lên bảng', 'Mời hai em lên bảng', 'Mời ba em lên bảng']
+/** One card for all picked students: the invitation, and whose card it is. */
+const INVITATIONS = [
+  'Mời em chọn một thẻ may mắn.',
+  'Mời hai em chọn chung một thẻ may mắn.',
+  'Mời ba em chọn chung một thẻ may mắn.',
+]
+const OWNERS = ['Thẻ của em', 'Thẻ chung của cả hai em', 'Thẻ chung của cả ba em']
 
 interface Props {
   turn: Turn
@@ -10,7 +17,8 @@ interface Props {
 }
 
 /** Who was picked. Esc closes it like its last button, without recording. */
-export function Result({ turn: { winners }, onNext }: Props) {
+export function Result({ turn, onNext }: Props) {
+  const { winners } = turn
   const dialog = useRef<HTMLDialogElement>(null)
   const names = useRef<HTMLHeadingElement>(null)
 
@@ -36,6 +44,7 @@ export function Result({ turn: { winners }, onNext }: Props) {
           </span>
         ))}
       </h2>
+      {turn.cards.length > 0 && <Cards turn={turn} />}
       <div class="buttons">
         <button type="button" class="button primary" onClick={() => recordTurn()}>
           Ghi nhận
@@ -48,5 +57,46 @@ export function Result({ turn: { winners }, onNext }: Props) {
         </button>
       </div>
     </dialog>
+  )
+}
+
+function Cards({ turn: { winners, cards, perk } }: { turn: Turn }) {
+  return (
+    <>
+      {/* Messages lie behind the dialog, so the choice is announced here. */}
+      <p class="perk-status" role="status">
+        {perk ? (
+          <>
+            {OWNERS[winners.length - 1]}: <strong>{perk.title}</strong>.{' '}
+            <span class="unseen">{perk.text} </span>
+            Thẻ được lưu khi ghi nhận lượt.
+          </>
+        ) : (
+          INVITATIONS[winners.length - 1]
+        )}
+      </p>
+      <div class="perks" role="group" aria-label="Thẻ may mắn">
+        {cards.map((card, i) => (
+          // Still a button after the choice, because removing it would lose the focus.
+          <button
+            type="button"
+            class={!perk ? 'perk' : card === perk ? 'perk open chosen' : 'perk open'}
+            key={i}
+            aria-disabled={perk !== null}
+            tabIndex={perk ? -1 : 0}
+            onClick={() => choosePerk(card)}
+          >
+            {perk ? (
+              <>
+                <span class="perk-state">{card === perk ? 'Đã chọn' : 'Bỏ lỡ'}</span>{' '}
+                <strong>{card.title}</strong> <span>{card.text}</span>
+              </>
+            ) : (
+              <strong>Thẻ {i + 1}</strong>
+            )}
+          </button>
+        ))}
+      </div>
+    </>
   )
 }

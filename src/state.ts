@@ -15,6 +15,8 @@ export interface Settings {
   turnSeconds: (typeof TURN_SECONDS)[number]
   /** Whether called students wait until the called list is reset. */
   noRepeat: boolean
+  /** Whether the result offers cards. */
+  perks: boolean
 }
 
 /**
@@ -27,6 +29,8 @@ export interface Student {
   absent: boolean
   /** How often in all; resetting the called list does not change it. */
   calledCount: number
+  /** Title of the last card that was recorded. Empty when there is none. */
+  lastPerk: string
 }
 
 export interface SchoolClass {
@@ -64,7 +68,7 @@ export interface AppState {
 
 export const defaultState: AppState = {
   version: 1,
-  settings: { theme: 'light', turnSize: 1, turnSeconds: 15, noRepeat: true },
+  settings: { theme: 'light', turnSize: 1, turnSeconds: 15, noRepeat: true, perks: true },
   classes: [
     {
       id: 'sample',
@@ -80,7 +84,7 @@ export const defaultState: AppState = {
 export const appState = signal(defaultState)
 
 function newStudent(id: string, name: string): Student {
-  return { id, name, absent: false, calledCount: 0 }
+  return { id, name, absent: false, calledCount: 0, lastPerk: '' }
 }
 
 export function changeSettings(changes: Partial<Settings>) {
@@ -132,15 +136,18 @@ export function clearAbsences(classId: string) {
   changeStudents(classId, (old) => ({ ...old, absent: false }))
 }
 
-/** Counts a finished turn for its students. `noRepeat` is the setting the turn started with. */
-export function markCalled(classId: string, studentIds: string[], noRepeat: boolean) {
+/**
+ * Counts a finished turn for its students. `noRepeat` is the setting the turn started with, `perk`
+ * the title of the chosen card. Without one the students keep their last card.
+ */
+export function markCalled(classId: string, studentIds: string[], noRepeat: boolean, perk = '') {
   // One change, so that another window's data can replace it only as a whole.
   changeClass(classId, (old) => ({
     ...old,
     calledIds: noRepeat ? [...new Set([...old.calledIds, ...studentIds])] : old.calledIds,
     students: old.students.map((student) =>
       studentIds.includes(student.id)
-        ? { ...student, calledCount: student.calledCount + 1 }
+        ? { ...student, calledCount: student.calledCount + 1, lastPerk: perk || student.lastPerk }
         : student,
     ),
   }))
@@ -217,6 +224,7 @@ export function parseState(text: string): AppState | null {
       turnSeconds:
         TURN_SECONDS.find((seconds) => seconds === settings.turnSeconds) ?? defaults.turnSeconds,
       noRepeat: typeof settings.noRepeat === 'boolean' ? settings.noRepeat : defaults.noRepeat,
+      perks: typeof settings.perks === 'boolean' ? settings.perks : defaults.perks,
     },
     classes,
     activeClassId: (classes.find(({ id }) => id === data.activeClassId) ?? classes[0]!).id,
@@ -235,6 +243,7 @@ function parseClasses(data: unknown): SchoolClass[] | null {
       ...student,
       absent: student.absent === true,
       calledCount: isCount(student.calledCount) ? student.calledCount : 0,
+      lastPerk: typeof student.lastPerk === 'string' ? student.lastPerk : '',
     })),
   }))
 }

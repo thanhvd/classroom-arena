@@ -550,6 +550,20 @@ textarea.field {
   font-size: clamp(1.75rem, min(5vw, 8vh), 4rem);
 }
 
+/* With cards below, everything still fits on a low wide screen without scrolling. */
+.winners:has(+ .perk-status) {
+  gap: 0.3em;
+  margin: 0.3em 0 0.4em;
+}
+
+.winners[data-count='2']:has(+ .perk-status) {
+  font-size: clamp(1.75rem, min(4.5vw, max(3rem, 8vh)), 5rem);
+}
+
+.winners[data-count='3']:has(+ .perk-status) {
+  font-size: clamp(1.75rem, min(3.75vw, max(3rem, 6.7vh)), 4rem);
+}
+
 .winners:focus {
   outline: none; /* not a control; it has the focus only so that it is read out */
 }
@@ -564,6 +578,86 @@ textarea.field {
   border-radius: 1em;
   font-size: 0.5em;
   vertical-align: middle;
+}
+
+.perk-status {
+  margin-bottom: 0.5rem;
+  font-size: clamp(1.125rem, 2vw, 1.5rem);
+}
+
+/* Read out, but on the screen it would repeat the card. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.perks {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+@media (min-width: 30rem) {
+  .perks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .perk {
+    /* That of an open card with two lines of text; less on a low screen. */
+    min-height: min(8.25rem, 30vh);
+  }
+}
+
+.perk {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.5rem;
+  border: 3px solid var(--accent);
+  border-radius: 0.75rem;
+  background: var(--board);
+  color: var(--on-board);
+  font: inherit;
+  font-size: clamp(1rem, 1.5vw, 1.25rem);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.perk strong {
+  font-size: 1.2em;
+}
+
+.perk.open {
+  border: 3px dashed var(--line-strong);
+  background: var(--surface);
+  color: var(--text-soft);
+  cursor: default;
+  animation: perk-open 0.4s ease-out;
+}
+
+.perk.chosen {
+  border: 3px solid var(--on-selected);
+  background: var(--selected);
+  color: var(--on-selected);
+}
+
+.perk-state {
+  font-size: 0.875em;
+  font-weight: 700;
+}
+
+@keyframes perk-open {
+  from {
+    transform: perspective(40rem) rotateY(90deg);
+  }
 }
 
 .dialog.result .buttons {
@@ -966,7 +1060,8 @@ math .bold {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .drawer {
+  .drawer,
+  .perk.open {
     animation: none;
   }
 }

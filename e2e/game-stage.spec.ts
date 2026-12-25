@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { STORAGE_KEY } from '../src/storage'
 import {
   card, classTab, drawer, lobby, lobbyClass, message, openDisplaySettings, openStage, openWithSaved, result, saved, stage, withClasses,
@@ -505,7 +505,7 @@ test.describe('layout', () => {
     page.evaluate(() =>
       [...document.querySelectorAll('.stage *, .result, .result *')]
         .filter((element) => {
-          if (element.matches('svg *, .progress')) return false
+          if (element.matches('svg *, .progress, .unseen')) return false
           const box = element.getBoundingClientRect()
           const inResult = element.closest('.result') !== null
           return (
@@ -541,10 +541,19 @@ test.describe('layout', () => {
       await run(page, 500)
       await expect(result(page).names).toHaveCount(3)
       expect(await cut(page)).toEqual([])
-      for (const button of [result(page).record, result(page).next, result(page).close]) {
-        await button.scrollIntoViewIfNeeded()
-        await expect(button).toBeInViewport({ ratio: 1 })
+      const { cards, record, next, close } = result(page)
+      const canBeReached = async (controls: Locator[]) => {
+        for (const control of controls) {
+          await control.scrollIntoViewIfNeeded()
+          await expect(control).toBeInViewport({ ratio: 0.99 }) // cards can end on part of a pixel
+        }
       }
+      await canBeReached([...(await cards.all()), record, next, close])
+      await cards.first().click()
+      await expect(cards.first()).toContainText('Đã chọn')
+      await cards.first().evaluate((card) => Promise.all(card.getAnimations().map(({ finished }) => finished)))
+      expect(await cut(page)).toEqual([])
+      await canBeReached([...(await cards.all()), record, next, close])
       const size = await result(page).names.first().evaluate((name) => parseFloat(getComputedStyle(name).fontSize))
       if (w >= 1280) expect(size).toBeGreaterThanOrEqual(48)
     })

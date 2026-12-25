@@ -333,7 +333,7 @@ test.describe('name list', () => {
     await expect(classTab(page).students).toHaveCount(3)
     const after = await students(page)
     expect(after[2]).toEqual(an)
-    expect(after[0]).toEqual({ id: expect.any(String), name: 'Đỗ Dung', absent: false, calledCount: 0 })
+    expect(after[0]).toEqual({ id: expect.any(String), name: 'Đỗ Dung', absent: false, calledCount: 0, lastPerk: '' })
   })
 
   test('the same name twice gives two students', async ({ page }) => {
@@ -489,7 +489,7 @@ test.describe('import', () => {
     const [an] = await students(page)
     await importFile(page, 'Họ và tên\nVũ Chi\nLê An')
     await expect(classTab(page).students).toHaveCount(2)
-    expect(await students(page)).toEqual([{ id: expect.any(String), name: 'Vũ Chi', absent: false, calledCount: 0 }, an])
+    expect(await students(page)).toEqual([{ id: expect.any(String), name: 'Vũ Chi', absent: false, calledCount: 0, lastPerk: '' }, an])
   })
 
   test('lines that give no student are shown before the import', async ({ page }) => {

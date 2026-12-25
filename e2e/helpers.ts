@@ -26,6 +26,7 @@ export const drawer = (page: Page) => {
     fullscreen: root.getByRole('switch', { name: 'Mở toàn màn hình' }),
     turnSeconds: (seconds: number) => root.getByRole('radio', { name: `${seconds} giây` }),
     noRepeat: root.getByRole('switch', { name: 'Không gọi lại em đã lên bảng' }),
+    perks: root.getByRole('switch', { name: 'Chọn thẻ may mắn sau mỗi lượt' }),
     turnSize: (size: number) => turnSizeIn(root, size),
   }
 }
@@ -106,6 +107,7 @@ const student = (name: string | object, i: number) => ({
   id: `s${i}`,
   absent: false,
   calledCount: 0,
+  lastPerk: '',
   ...(typeof name === 'string' ? { name } : name),
 })
 
@@ -152,7 +154,7 @@ export const stage = (page: Page) => {
     back: root.getByRole('button', { name: 'Đổi trò chơi' }),
     picture: root.getByRole('img'),
     live: root.locator('.live'),
-    banner: root.getByRole('status'),
+    banner: root.locator('.banner[role=status]'),
     progress: root.locator('.progress'),
     count: root.getByText('Có thể gọi'),
   }
@@ -163,6 +165,8 @@ export const result = (page: Page) => {
   return {
     root,
     names: root.locator('.winner'),
+    cards: root.locator('.perk'),
+    cardStatus: root.getByRole('status'),
     record: root.getByRole('button', { name: 'Ghi nhận', exact: true }),
     next: root.getByRole('button', { name: 'Ghi nhận và chơi tiếp' }),
     close: root.getByRole('button', { name: 'Đóng, không ghi nhận' }),
@@ -181,6 +185,31 @@ export async function openStage(page: Page, classes: Record<string, (string | ob
   await page.clock.pauseAt(new Date(2026, 11, 25, 9))
   await card(page).click()
 }
+
+export const finish = (page: Page) => page.clock.runFor(8100)
+
+/** Opens the stage and plays a turn to its result. */
+export async function openResult(page: Page, classes: Record<string, (string | object)[]>, more?: More) {
+  await openStage(page, classes, more)
+  await stage(page).start.click()
+  await finish(page)
+  await result(page).root.waitFor()
+}
+
+/** The picked students as places in the list, from the numbers in the result. */
+export const picked = async (page: Page) =>
+  (await result(page).names.allTextContents()).map((text) => Number(text.match(/Số (\d+)/)![1]) - 1)
+
+/** Lets the browser refuse to store the data of the app, until `allowWrites` is called. */
+export const refuseWrites = (page: Page) =>
+  page.evaluate((key) => {
+    const original = Storage.prototype.setItem
+    Storage.prototype.setItem = function (name, value) {
+      if (name === key) throw new DOMException('full', 'QuotaExceededError')
+      original.call(this, name, value)
+    }
+    Object.assign(window, { allowWrites: () => (Storage.prototype.setItem = original) })
+  }, STORAGE_KEY)
 
 export const message = (page: Page) => page.getByRole('status').locator('p')
 

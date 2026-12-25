@@ -11,8 +11,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 3 | add-student-selection | **done** | 190 unit, 147 browser | Logic for the draw is ready, no screen uses it yet. Not checked: real screen reader, Firefox, Safari, touch screen |
 | 4 | add-game-stage-and-wheel | **done** | 241 unit, 220 browser | **First version usable in class.** Not checked: a real projector, a slow school computer, a certified flash test, real screen reader, Firefox, Safari |
 | 5 | add-question-bank | **done** | 456 unit, 271 browser | 247 of 283 trial school formulas work; the rest show their source or a red command. Not checked: Windows math fonts, files from real Excel, real screen reader, Firefox |
-| 6 | add-perk-cards | building | | |
-| 7 | add-oral-assessment | waiting | | |
+| 6 | add-perk-cards | **done** | 466 unit, 299 browser | Not checked: real screen reader, Firefox, Safari, a real touch screen or projector |
+| 7 | add-oral-assessment | building | | |
 | 8 | add-presentation-settings | waiting | | |
 | 9 | add-game-marble-race (01) | waiting | | |
 | 10 | add-game-duck-race (10) | waiting | | |
@@ -39,6 +39,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 2026-12-25 | Review 4: M1 to M3, S1 to S3 and the first two contract changes are fixed. M3: the wheel shows the earlier picks inside its own picture. Left: tiny long names at 320 px, much scrolling at 568 x 320 with 200% text | The result dialog shows every name in full |
 | 2026-12-25 | Questions can be imported from a file (OPT-005, import only) | The brief for change 5 mentioned files; teachers keep questions in tables, and the reader for name files is reused |
 | 2026-12-25 | Review 5: M1, M2, S1 to S5 and two minor points are fixed; the other minor points are left | Small effect, listed in the review |
+| 2026-12-25 | Review 6: S1, S2 and minor points 2 to 5 are fixed. Left: no test for a blinking card animation, and scrolling at 320 px | The reviewer measured no unsafe flashing; the button is reached by scrolling |
+| 2026-12-25 | Grading also stores the chosen perk, as REQ-076 says | Points stay when the dialog is closed (DEC-004), so the card that belongs to them must stay too |
 
 ## Carried over to later changes
 
@@ -63,6 +65,7 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | add-game-card-pack | The scene contract lacks the class size and the family name, which this game needs | Review 4 |
 | add-presentation-settings | Options for shake, flash and text size must reach the scenes | Review 4 |
 | add-oral-assessment | Show questions with `<QuestionText>`, left-aligned; the bank can be empty and an answer can be missing. Fix the question at the draw, because another window can delete it. Check wide formulas on a large screen | Build report 5 |
+| add-oral-assessment | The result dialog has little free height at 1280 x 720 with cards, so the question needs its own layout or must replace the cards. Decide whether grading also stores the perk (REQ-076) | Build report 6 |
 | add-oral-assessment | The teacher can download and delete the copies of unreadable data, because they can hold names of minors | Build report 2 |
 | add-game-marble-race | No game engine. Own small simulation (circles, walls, pegs, fixed time step) on Canvas 2D: run it to the end before the scene starts, then give the chosen students the marbles that finish first (MAP-01). Use a physics library only if marbles visibly get stuck or pass through walls | Orchestrator, 2026-12-25 |
 | add-question-bank | Five sample questions on first run | Approved map, adjusted in change 1 |

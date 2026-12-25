@@ -41,7 +41,7 @@ export function drawStudents(
 }
 
 /** Fisher-Yates: every order has the same chance. */
-function shuffle<T>(items: T[]): T[] {
+export function shuffle<T>(items: T[]): T[] {
   const result = [...items]
   for (let i = result.length - 1; i > 0; i--) {
     const j = randomBelow(i + 1)

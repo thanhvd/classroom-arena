@@ -48,7 +48,9 @@ for (const [width, pause] of [[320, 350], [1024, 350], [1920, 80]] as const) {
           await page.mouse.down({ clickCount })
           await page.mouse.up({ clickCount })
         }
-        await page.waitForTimeout(pause)
+        // Chromium counts touches more than about 400 ms apart as two single ones, and a busy computer
+        // adds to the pause.
+        await page.waitForTimeout(input === 'touch' ? 80 : pause)
       }
       await expect(drawer(page).root).toBeVisible()
       await expect(drawer(page).close).toBeFocused()
@@ -187,7 +189,7 @@ test('at 320 px every control lies inside the viewport and has a name', async ({
   await drawer(page).questionTab.click()
   await check('[role=dialog]', 16) // close, 3 tabs, 3 fields, add, file, title that takes the focus, samples, 5 to delete
   await drawer(page).displayTab.click()
-  await check('[role=dialog]', 14) // close, 3 tabs, 2 themes, fullscreen, 3 turn sizes, 3 lengths, no-repeat
+  await check('[role=dialog]', 15) // close, 3 tabs, 2 themes, fullscreen, 3 turn sizes, 3 lengths, no-repeat, cards
 })
 
 test('at 320 px with 200% text the drawer options and the switch stay visible', async ({ page }) => {

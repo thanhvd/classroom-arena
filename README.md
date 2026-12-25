@@ -25,6 +25,7 @@ Needs Node.js 24 or later.
 | `src/storage.ts` | Reading and saving on the device, the copy of unreadable data, and following other windows |
 | `src/roster.ts` | Names: cleaning, short form, matching with the old list, reading pasted text and files |
 | `src/selection.ts` | Who can be picked, the fair draw, and the teacher's choice for the next turn |
+| `src/perks.ts` | The seven cards of the result and their deal |
 | `src/questions.ts` | Questions: cleaning, default subject, reading files |
 | `src/QuestionText.tsx` | Shows a question or an answer: finds formulas, bold, italic and code |
 | `src/formula.tsx` | Turns formulas in LaTeX into MathML; its tables list every command that works |
