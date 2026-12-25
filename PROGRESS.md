@@ -17,8 +17,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 9 | add-game-marble-race (01) | **done** | 573 unit, 497 browser | At 8 seconds a turn usually takes 9 to 11. With 60 students the numbers are faint for the first seconds. Not checked: a real projector, a slow school computer, sound by ear, Firefox, Safari |
 | 10 | add-game-duck-race (10) | **done** | 627 unit, 524 browser | At 8 seconds a turn takes 9 with two picked students and 10 with three. From 35 students on, ducks cover each other at times. Not checked: a real projector or phone, sound by ear, Firefox, Safari |
 | 11 | add-game-shrinking-zone (02) | **done** | 687 unit, 550 browser | Names on the map only up to 12 students. With 35 and more, figures cover each other for moments. Not checked: a real projector or phone, sound by ear, Firefox, Safari |
-| 12 | add-game-crew-vote (05) | building | | |
-| 13 | add-game-claw-machine (08) | waiting | | |
+| 12 | add-game-crew-vote (05) | **done** | 748 unit, 578 browser | At 8 seconds single votes are too fast to follow, bars and leader are not. Not checked: a native speaker's opinion on the ten lines, a real projector or phone, sound by ear, Firefox, Safari |
+| 13 | add-game-claw-machine (08) | building | | |
 | 14 | add-game-pass-the-bomb (07) | waiting | | |
 | 15 | add-game-red-light (04) | waiting | | |
 | 16 | add-game-card-pack (03) | waiting | | |
@@ -53,6 +53,8 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | 2026-12-25 | Review 10: M1, S1 to S3 and minor points 1, 4, 5, 6 and 7 are fixed. Left: 2 and 3 | Details on phones held upright; the list and the story text show the same name |
 | 2026-12-25 | The double tap test in `e2e/app-shell.spec.ts` gives its touches fixed times | It failed at random on a busy Linux computer; with the guard removed it still fails, as it must |
 | 2026-12-25 | Review 11: S1 to S4 and minor points 1, 2 and 6 are fixed. The chances of the last four are true and never 0. How a student moves may show about two seconds early who the last four are, but not which of them is drawn; the requirement says so. Left: 3, 4 and 5 | A drawn student can never be guessed with more than the shown chance |
+| 2026-12-25 | In the crew vote robots elect who goes on a spacewalk. No suspects, nobody is thrown out, no votes from classmates | The original's accusation would shame a student in front of the class |
+| 2026-12-25 | Review 12: M1 (the length of the bars showed the winner), S1 to S3 and minor points 1 to 4, 7 and 8 are fixed. Left: 5 and 6 | Small names before the start appear large on the cards; three of three students is a rare case |
 
 ## Carried over to later changes
 
@@ -84,6 +86,7 @@ The project owner asked on 25 December 2026 for all remaining work to run withou
 | add-game-marble-race | No game engine. Own small simulation (circles, walls, pegs, fixed time step) on Canvas 2D: run it to the end before the scene starts, then give the chosen students the marbles that finish first (MAP-01). Use a physics library only if marbles visibly get stuck or pass through walls | Orchestrator, 2026-12-25 |
 | All game changes | The first picture must also be equal before and after the start on tall screens (390 x 844, 1080 x 1920). Measure flashing with 3, 4, 12 and 60 students in both themes, on 16:9 and also on 4:3 screens (1400 x 1050), because many school projectors are 4:3. White text that grows or moves is the usual cause. Measure on Linux too, with 150% text: its wide font makes the names larger. Use names long enough to fill their space. A mark on the winner before the reveal must make a test fail: ring, trail, map dot, speech bubble and sound | Reviews 9 and 10 |
 | All game changes | Tests that play many turns set `Math.random` directly; `vi.spyOn` stores every call and used up the memory on Linux. Chances or numbers that a scene shows must be true | Build report 11 |
+| All game changes | Nothing drawn before the reveal may be computed from the result, not even a scale or a total. Test it: play with the same dice and another result, and require equal pictures up to the reveal, also with 2 students | Review 12 |
 | All game changes | Raise the counts of cards and controls in `e2e/game-stage.spec.ts` and `e2e/app-shell.spec.ts` | Build report 9 |
 | add-question-bank | Five sample questions on first run | Approved map, adjusted in change 1 |
 

@@ -90,3 +90,13 @@ export const ZoneIcon = () => (
     <circle cx="12" cy="12" r="1.8" fill="currentColor" />
   </Icon>
 )
+
+export const VoteIcon = () => (
+  <Icon>
+    <rect x="4" y="7.5" width="16" height="11.5" rx="3" />
+    <path d="M12 7.5V4M2 12v3M22 12v3M9.5 16h5" />
+    <circle cx="12" cy="3" r="1" fill="currentColor" />
+    <circle cx="9" cy="12" r="1.2" fill="currentColor" />
+    <circle cx="15" cy="12" r="1.2" fill="currentColor" />
+  </Icon>
+)
